@@ -5,23 +5,51 @@ function Reports() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const fetchReports = async () => {
-            try {
-                // In a real app, we'd fetch from /api/hexstrike/reports
-                // For now, we'll simulate or fetch what we can
-                const response = await fetch('/api/hexstrike/scans');
-                if (response.ok) {
-                    const data = await response.json();
-                    setReports(data || []);
-                }
-            } catch (error) {
-                console.error('Failed to fetch reports:', error);
-            } finally {
-                setLoading(false);
-            }
-        };
         fetchReports();
     }, []);
+
+    const fetchReports = async () => {
+        setLoading(true);
+        try {
+            const response = await fetch('/api/hexstrike/scans');
+            if (response.ok) {
+                const data = await response.json();
+                setReports(data || []);
+            }
+        } catch (error) {
+            console.error('Failed to fetch reports:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const deleteReport = async (reportId) => {
+        if (!window.confirm('Are you sure you want to delete this report? This action cannot be undone.')) return;
+        try {
+            const response = await fetch(`/api/hexstrike/report/${reportId}`, { method: 'DELETE' });
+            if (response.ok) {
+                setReports(prev => prev.filter(r => r.id !== reportId));
+            } else {
+                alert('Failed to delete report.');
+            }
+        } catch (error) {
+            console.error('Delete error:', error);
+        }
+    };
+
+    const clearAllReports = async () => {
+        if (!window.confirm('CRITICAL: Are you sure you want to WIP ALL mission reports? This action is permanent.')) return;
+        try {
+            const response = await fetch('/api/hexstrike/reports/clear', { method: 'POST' });
+            if (response.ok) {
+                setReports([]);
+            } else {
+                alert('Failed to clear reports.');
+            }
+        } catch (error) {
+            console.error('Clear error:', error);
+        }
+    };
 
     const [selectedReport, setSelectedReport] = useState(null);
     const [viewing, setViewing] = useState(false);
@@ -65,8 +93,13 @@ function Reports() {
 
             <div className="glass-panel" style={{ background: 'rgba(20,20,30,0.6)', backdropFilter: 'blur(20px)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', overflow: 'hidden' }}>
                 <div className="report-history" style={{ padding: '2rem' }}>
-                    <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <i className="fas fa-history" style={{ color: '#4dabf7' }}></i> Assessment Timeline
+                    <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <i className="fas fa-history" style={{ color: '#4dabf7' }}></i> Assessment Timeline
+                        </div>
+                        <button className="btn btn-sm btn-outline-danger" onClick={clearAllReports} style={{ fontSize: '0.8rem' }}>
+                            <i className="fas fa-trash-alt me-1"></i> Clear All History
+                        </button>
                     </h3>
                     <div className="report-list">
                         {loading ? (
@@ -89,21 +122,24 @@ function Reports() {
                                     cursor: 'pointer'
                                 }} onMouseEnter={(e) => e.currentTarget.style.transform = 'translateX(5px)'}
                                     onMouseLeave={(e) => e.currentTarget.style.transform = 'translateX(0)'}>
-                                    <div onClick={() => viewReport(report.id)}>
+                                    <div onClick={() => viewReport(report.id)} style={{ flex: 1 }}>
                                         <div style={{ fontWeight: 'bold', fontSize: '1.2rem', color: '#fff' }}>{report.target}</div>
                                         <div style={{ fontSize: '0.85rem', opacity: 0.6, marginTop: '4px' }}>
                                             <i className="far fa-clock me-1"></i> {new Date(report.timestamp).toLocaleString()} • <span style={{ fontFamily: 'monospace' }}>{report.id}</span>
                                         </div>
                                     </div>
                                     <div style={{ display: 'flex', gap: '10px' }}>
-                                        <button className="btn btn-sm btn-outline-info" onClick={() => downloadMarkdown(report.id)}>
-                                            <i className="fab fa-markdown"></i> MD
+                                        <button className="btn btn-sm btn-outline-info" onClick={(e) => { e.stopPropagation(); downloadMarkdown(report.id); }} title="Markdown">
+                                            <i className="fab fa-markdown"></i>
                                         </button>
-                                        <button className="btn btn-sm btn-outline-danger" onClick={() => downloadPDF(report.id)}>
-                                            <i className="fas fa-file-pdf"></i> PDF
+                                        <button className="btn btn-sm btn-outline-warning" onClick={(e) => { e.stopPropagation(); downloadPDF(report.id); }} title="PDF">
+                                            <i className="fas fa-file-pdf"></i>
                                         </button>
-                                        <button className="btn btn-sm btn-primary" onClick={() => viewReport(report.id)}>
+                                        <button className="btn btn-sm btn-primary" onClick={(e) => { e.stopPropagation(); viewReport(report.id); }}>
                                             <i className="fas fa-eye"></i> Online
+                                        </button>
+                                        <button className="btn btn-sm btn-outline-danger" onClick={(e) => { e.stopPropagation(); deleteReport(report.id); }} title="Delete Report">
+                                            <i className="fas fa-trash"></i>
                                         </button>
                                     </div>
                                 </div>
