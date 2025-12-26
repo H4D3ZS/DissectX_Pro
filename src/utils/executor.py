@@ -93,7 +93,7 @@ class ToolExecutor:
         if not target: return ""
         
         # Strip common shell injection characters
-        forbidden = r'[;&|`$<>^{}\[\]\(\)\\\"\']'
+        forbidden = r'[;|`$<>^{}\[\]\(\)\\\"\']'
         sanitized = re.sub(forbidden, '', target)
         
         # Basic validation that it looks like a URL or IP or Host

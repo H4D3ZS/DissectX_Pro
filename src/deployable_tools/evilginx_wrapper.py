@@ -210,6 +210,61 @@ class CloningEngine:
             with open(index_file, 'r') as f:
                 content = f.read()
             
+            # --- PROTECTIVE SANITIZATION (Surgical God Mode) ---
+            # 1. Aggressively remove reCAPTCHA, Analytics, Ruxit, Metrix, and other trackers
+            trackers = r'(recaptcha|analytics|googletagmanager|ruxitagentjs|monstat|metrix|fp|clear\.png|beacon|telemetry)'
+            content = re.sub(r'<script[^>]*src=[^>]*?' + trackers + r'[^>]*?></script>', '<!-- Stripped Tracker Script -->', content, flags=re.I)
+            
+            # 2. Kill Inline ReCaptcha Inits (pattern provided by user)
+            content = re.sub(r'<script[^>]*>[\s\S]*?recaptcha\.anchor\.ErrorMain\.init[\s\S]*?</script>', '<!-- Stripped Inline Captcha -->', content, flags=re.I)
+            
+            # 3. Strip the Anchor Container div (pattern provided by user)
+            content = re.sub(r'<div[^>]*id="rc-anchor-container"[\s\S]*?</div>', '<!-- Stripped Anchor Container -->', content, flags=re.I)
+            
+            # 4. Kill Service Workers (Global Regex)
+            content = re.sub(r'navigator\.serviceWorker\.register', '// SW Disabled', content)
+            
+            # 5. CSS Injection to hide any remaining reCAPTCHA/Security elements
+            css_injection = """
+            <style>
+                .g-recaptcha, #recaptcha-container, [src*="recaptcha"], .captcha-v2, .captcha-v3, #rc-anchor-container, .rc-anchor { display: none !important; visibility: hidden !important; pointer-events: none !important; opacity: 0 !important; }
+                iframe[src*="recaptcha"], iframe[title*="recaptcha"], .rc-anchor-aria-status { display: none !important; }
+                [id*="offline"], [class*="offline"], .offline-message { display: none !important; }
+            </style>
+            """
+            
+            # 6. Global Stubbing & Error Suppression
+            error_suppressor = """
+            <script>
+            window.onerror = function(msg, url, line) { return true; };
+            console.error = function() {};
+            window.grecaptcha = {
+                enterprise: {
+                    execute: () => Promise.resolve('DISSECTX_STUBBED_TOKEN'),
+                    reset: () => {},
+                    ready: (cb) => { if(cb) cb(); },
+                    render: () => 'stubbed_widget_id'
+                },
+                execute: () => Promise.resolve('DISSECTX_STUBBED_TOKEN'),
+                ready: (cb) => { if(cb) cb(); },
+                render: () => 'stubbed_widget_id',
+                getResponse: () => 'DISSECTX_STUBBED_TOKEN'
+            };
+            
+            // Polling UI Cleanup
+            setInterval(() => {
+                const kills = ['.g-recaptcha', '#recaptcha-container', '.captcha-v2', '.captcha-v3', '#rc-anchor-container', '[id*="offline"]'];
+                kills.forEach(s => document.querySelectorAll(s).forEach(el => el.remove()));
+            }, 500);
+            </script>
+            """
+            
+            if "<head>" in content:
+                content = content.replace("<head>", "<head>" + css_injection + error_suppressor)
+            else:
+                content = css_injection + error_suppressor + content
+            # ---------------------------------------------------------
+
             if "</body>" in content:
                 content = content.replace("</body>", injection + "</body>")
             else:
