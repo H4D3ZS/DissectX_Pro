@@ -1,0 +1,23 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@ --with python3
+
+override_dh_auto_build:
+	# Build the React frontend
+	cd src/web/client && npm install && npm run build
+	dh_auto_build
+
+override_dh_auto_install:
+	# Install the Python source
+	mkdir -p debian/dissectx/usr/share/dissectx
+	cp -r src main.py requirements.txt debian/dissectx/usr/share/dissectx/
+	
+	# Install the systemd service
+	mkdir -p debian/dissectx/lib/systemd/system
+	cp debian/dissectx.service debian/dissectx/lib/systemd/system/
+	
+	# Create a symlink for the main command
+	mkdir -p debian/dissectx/usr/bin
+	echo '#!/bin/sh\nexec /usr/bin/python3 /usr/share/dissectx/main.py "$@"' > debian/dissectx/usr/bin/dissectx
+	chmod +x debian/dissectx/usr/bin/dissectx

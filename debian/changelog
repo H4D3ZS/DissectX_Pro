@@ -1,0 +1,8 @@
+dissectx (2.0.0-1) unstable; urgency=medium
+
+  * Initial release for Parrot Security OS.
+  * Modularized backend architecture.
+  * Extracted core security engines into services.
+  * Refactored frontend into React components.
+
+ -- DissectX Team <dev@dissectx.io>  Fri, 26 Dec 2025 10:00:00 +0000

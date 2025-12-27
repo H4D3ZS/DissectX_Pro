@@ -14,6 +14,8 @@ textual>=0.41.0
 # Web UI dependencies
 flask>=3.0.0
 weasyprint>=60.0  # For PDF export
+reportlab>=3.6.12  # For campaign reports
+gTTS>=2.3.2       # For Valkyrie TTS
 
 pytest-cov>=4.1.0
 

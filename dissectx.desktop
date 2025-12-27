@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=DissectX Framework
+Comment=Industrial-grade security assessment and phishing framework
+Exec=dissectx --web
+Icon=dissectx
+Terminal=false
+Type=Application
+Categories=Network;Security;
+Keywords=pentest;phishing;analysis;
+MimeType=application/x-executable;

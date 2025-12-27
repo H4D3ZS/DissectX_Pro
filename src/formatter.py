@@ -1,7 +1,7 @@
 """Output formatter for assembly translations"""
 from typing import List, Set
 from datetime import datetime
-from src.models import Instruction, CodeBlock
+from src.domain.analysis.models import Instruction, CodeBlock
 
 
 class OutputFormatter:
