@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react';
 
 export function useConfig() {
     const [config, setConfig] = useState({
-        pinggy_token: '',
-        ngrok_token: '',
         medusa_enabled: false,
         siren_enabled: false,
         vps_bind: false,
@@ -15,6 +13,11 @@ export function useConfig() {
         bitb_enabled: false,
         tycoon_enabled: false,
         whisper_enabled: false,
+        apex_enabled: false,
+        apex_reality_fork: false,
+        apex_trust_anchors: false,
+        apex_meta_modal: false,
+        apex_identity_drift: false,
         custom_domain: '',
         openai_api_key: '',
         socks5_proxy: ''

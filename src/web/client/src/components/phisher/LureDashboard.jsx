@@ -1,5 +1,21 @@
 import React from 'react';
 
+const CapabilityBadge = ({ active, label, color }) => (
+    <div style={{
+        fontSize: '10px',
+        padding: '2px 8px',
+        borderRadius: '10px',
+        background: active ? `${color}22` : '#111',
+        color: active ? color : '#333',
+        border: `1px solid ${active ? color : '#222'}`,
+        fontWeight: 'bold',
+        opacity: active ? 1 : 0.5,
+        transition: 'all 0.3s'
+    }}>
+        {label}
+    </div>
+);
+
 function LureDashboard({ lureUrl, config, status, credentialsCount, verifyResult, verifying, onVerify }) {
     // Show placeholder if no lure but status is cloning
     const isInitializing = status === 'cloning';
@@ -49,31 +65,37 @@ function LureDashboard({ lureUrl, config, status, credentialsCount, verifyResult
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '40px', marginTop: '20px', alignItems: 'flex-end' }}>
+                    <div style={{ display: 'flex', gap: '30px', marginTop: '15px', alignItems: 'flex-end', background: 'rgba(255,255,255,0.02)', padding: '15px', borderRadius: '4px', border: '1px solid #111' }}>
                         <div className="stat-item">
-                            <div style={{ color: '#444', fontSize: '0.6rem', letterSpacing: '1px' }}>EVASION</div>
-                            <div style={{ color: (config.bitb_enabled || config.tycoon_enabled) ? '#ff3333' : (config.titan_mode_enabled ? '#ff6600' : (config.ghost_dom_enabled ? '#ff3333' : '#666')), fontWeight: 'bold', fontSize: '0.8rem' }}>
-                                {(config.bitb_enabled || config.tycoon_enabled) ? 'OVERLORD (ELITE)' : (config.titan_mode_enabled ? 'TITAN (HIGH)' : (config.ghost_dom_enabled ? 'GHOST (MID)' : 'NONE'))}
+                            <div style={{ color: '#444', fontSize: '0.6rem', letterSpacing: '1px', marginBottom: '5px' }}>THREAT TIERS</div>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                <CapabilityBadge active={config.ghost_dom_enabled} label="GHOST" color="#ff3333" />
+                                <CapabilityBadge active={config.titan_mode_enabled} label="TITAN" color="#ff6600" />
+                                <CapabilityBadge active={config.bitb_enabled} label="BITB" color="#00ff00" />
+                                <CapabilityBadge active={config.tycoon_enabled} label="TYCOON" color="#00d4ff" />
+                                <CapabilityBadge active={config.apex_reality_fork} label="APEX" color="#ff00ff" />
                             </div>
                         </div>
-                        <div className="stat-item">
-                            <div style={{ color: '#444', fontSize: '0.6rem', letterSpacing: '1px' }}>CLOAKING</div>
-                            <div style={{ color: config.medusa_enabled ? '#00ff00' : '#ff3333', fontWeight: 'bold', fontSize: '0.8rem' }}>{config.medusa_enabled ? 'ACTIVE (MEDUSA)' : 'DISABLED'}</div>
-                        </div>
+
                         <div className="stat-item">
                             <div style={{ color: '#444', fontSize: '0.6rem', letterSpacing: '1px' }}>CAPTURES</div>
                             <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '1.4rem', fontFamily: 'monospace' }}>{credentialsCount}</div>
                         </div>
+
                         <div className="stat-item">
                             <div style={{ color: '#444', fontSize: '0.6rem', letterSpacing: '1px' }}>STATUS</div>
                             <div style={{ color: isInitializing ? '#ff9800' : '#00ff9d', fontWeight: 'bold', fontSize: '0.8rem' }}>
                                 {isInitializing ? 'INITIALIZING...' : 'ONLINE'}
                             </div>
                         </div>
+
                         <div style={{ flex: 1 }}></div>
-                        <button className="cyber-btn-border" onClick={onVerify} disabled={verifying || isInitializing} style={{ background: 'transparent', color: '#444', border: '1px solid #222', padding: '8px 15px', fontSize: '0.7rem', cursor: 'pointer' }}>
-                            {verifying ? 'CHECKING...' : 'FORCE VERIFY'}
-                        </button>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                            <button className="cyber-btn-border" onClick={onVerify} disabled={verifying || isInitializing} style={{ background: 'transparent', color: '#666', border: '1px solid #222', padding: '6px 12px', fontSize: '0.65rem', cursor: 'pointer' }}>
+                                {verifying ? 'CHECKING...' : 'FORCE VERIFY'}
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -1,6 +1,20 @@
 import React from 'react';
 
-function ValkyrieVoice({ voices, voicesLoading, templates, selectedVoice, setSelectedVoice, selectedTemplate, onTemplateSelect, text, setText, onGenerate, generating, audioUrl, chameleonData }) {
+function ValkyrieVoice({
+    voices = [],
+    voicesLoading = false,
+    templates = {},
+    selectedVoice = '',
+    setSelectedVoice = () => { },
+    selectedTemplate = '',
+    onTemplateSelect = () => { },
+    text = '',
+    setText = () => { },
+    onGenerate = () => { },
+    generating = false,
+    audioUrl = '',
+    chameleonData = {}
+}) {
     return (
         <div style={{ padding: '40px', height: '100%', overflowY: 'auto' }}>
             <h1 style={{ margin: '0 0 30px 0', color: '#ffbd2e' }}><i className="fas fa-headset"></i> VALKYRIE VOICE OPS</h1>

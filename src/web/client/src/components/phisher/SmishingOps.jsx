@@ -1,6 +1,17 @@
 import React from 'react';
 
-function SmishingOps({ provider, setProvider, config, setConfig, numbers, setNumbers, message, setMessage, lureUrl, onLaunch }) {
+function SmishingOps({
+    provider = 'adb',
+    setProvider = () => { },
+    config = {},
+    setConfig = () => { },
+    numbers = '',
+    setNumbers = () => { },
+    message = 'Default security notice: {lure}',
+    setMessage = () => { },
+    lureUrl = '',
+    onLaunch = () => { }
+}) {
     return (
         <div style={{ padding: '40px', height: '100%', overflowY: 'auto' }}>
             <h1 style={{ margin: '0 0 30px 0', color: '#00d2ff' }}><i className="fas fa-comment-dots"></i> SMISHING OPERATIONS</h1>

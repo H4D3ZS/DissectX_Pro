@@ -25,8 +25,6 @@ class ConfigService:
         
         # Default Settings from Environment
         self._settings: Dict[str, Any] = {
-            "pinggy_token": os.getenv("PINGGY_TOKEN", ""),
-            "ngrok_token": os.getenv("NGROK_TOKEN", ""),
             "elevenlabs_api_key": os.getenv("ELEVENLABS_API_KEY", ""),
             "openai_api_key": os.getenv("OPENAI_API_KEY", ""),
             "secret_key": os.getenv("SECRET_KEY", "dissectx-default-secret"),
@@ -42,6 +40,16 @@ class ConfigService:
             "bitb_enabled": False,
             "tycoon_enabled": False,
             "whisper_enabled": False,
+            "apex_enabled": False,
+            "apex_reality_fork": False,
+            "apex_trust_anchors": False,
+            "apex_meta_modal": False,
+            "apex_identity_drift": False,
+            "twilio_sid": "",
+            "twilio_token": "",
+            "twilio_sender": "",
+            "semaphore_apikey": "",
+            "semaphore_sender": "SEMAPHORE",
             "custom_domain": "",
             "socks5_proxy": "",
             "scans_dir": os.getenv("SCANS_DIR", "scans"),
@@ -104,8 +112,6 @@ class ConfigService:
                 self.config_path.unlink()
             # Restore defaults from env (simplified re-init)
             self._settings = {
-                "pinggy_token": os.getenv("PINGGY_TOKEN", ""),
-                "ngrok_token": os.getenv("NGROK_TOKEN", ""),
                 "elevenlabs_api_key": os.getenv("ELEVENLABS_API_KEY", ""),
                 "openai_api_key": os.getenv("OPENAI_API_KEY", ""),
                 "secret_key": os.getenv("SECRET_KEY", "dissectx-default-secret"),
@@ -121,6 +127,16 @@ class ConfigService:
                 "bitb_enabled": False,
                 "tycoon_enabled": False,
                 "whisper_enabled": False,
+                "apex_enabled": False,
+                "apex_reality_fork": False,
+                "apex_trust_anchors": False,
+                "apex_meta_modal": False,
+                "apex_identity_drift": False,
+                "twilio_sid": "",
+                "twilio_token": "",
+                "twilio_sender": "",
+                "semaphore_apikey": "",
+                "semaphore_sender": "SEMAPHORE",
                 "custom_domain": "",
                 "socks5_proxy": "",
                 "scans_dir": os.getenv("SCANS_DIR", "scans"),
@@ -137,10 +153,6 @@ class ConfigService:
         """Returns a copy of all current settings."""
         return self._settings.copy()
 
-    @property
-    def pinggy_token(self) -> str: return self.get("pinggy_token", "")
-    @property
-    def ngrok_token(self) -> str: return self.get("ngrok_token", "")
     @property
     def scans_dir(self) -> str: return self.get("scans_dir", "scans")
     @property

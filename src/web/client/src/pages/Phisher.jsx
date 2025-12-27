@@ -3,6 +3,8 @@ import React, { useState, useCallback } from 'react';
 // Hooks
 import { usePhisher } from '../hooks/usePhisher';
 import { useConfig } from '../hooks/useConfig';
+import { useValkyrie } from '../hooks/useValkyrie';
+import { useSmishing } from '../hooks/useSmishing';
 
 // Components
 import TemplateGallery from '../components/phisher/TemplateGallery';
@@ -12,6 +14,7 @@ import SmishingOps from '../components/phisher/SmishingOps';
 import PuppeteerGod from '../components/phisher/PuppeteerGod';
 import ValkyrieVoice from '../components/phisher/ValkyrieVoice';
 import SettingsModal from '../components/phisher/SettingsModal';
+import RecoveryTemplates from '../components/phisher/RecoveryTemplates';
 
 function Phisher() {
     const {
@@ -36,6 +39,19 @@ function Phisher() {
     const { config, updateSettings } = useConfig();
     const [showSettings, setShowSettings] = useState(false);
     const [activeTab, setActiveTab] = useState('web');
+
+    // Production Domain Hooks
+    const { voices, templates: vishingTemplates, generateSpeech, loading: vishingLoading } = useValkyrie();
+    const { broadcastSms, loading: smishingLoading } = useSmishing();
+
+    // Mission Control State
+    const [smishingMsg, setSmishingMsg] = useState('Security Alert: {lure}');
+    const [smishingNumbers, setSmishingNumbers] = useState('');
+    const [smishingProvider, setSmishingProvider] = useState('adb');
+
+    const [vhishingText, setVhishingText] = useState('');
+    const [selectedVoice, setSelectedVoice] = useState('');
+    const [selectedVoiceTemplate, setSelectedVoiceTemplate] = useState('');
 
     const triggerManualUpload = useCallback(() => {
         const input = document.createElement('input');
@@ -65,7 +81,8 @@ function Phisher() {
                         { id: 'web', label: 'WEB_PHISHING' },
                         { id: 'smishing', label: 'SMISHING_OPS' },
                         { id: 'puppeteer', label: 'PUPPETEER_GOD' },
-                        { id: 'valkyrie', label: 'VALKYRIE_VOICE' }
+                        { id: 'valkyrie', label: 'VALKYRIE_VOICE' },
+                        { id: 'apex', label: 'APEX_RECOVERY' }
                     ].map(tab => (
                         <div
                             key={tab.id}
@@ -177,9 +194,39 @@ function Phisher() {
                     </div>
                 )}
 
-                {activeTab === 'smishing' && <SmishingOps lureUrl={lureUrl} />}
+                {activeTab === 'smishing' && (
+                    <SmishingOps
+                        lureUrl={lureUrl}
+                        message={smishingMsg}
+                        setMessage={setSmishingMsg}
+                        numbers={smishingNumbers}
+                        setNumbers={setSmishingNumbers}
+                        provider={smishingProvider}
+                        setProvider={setSmishingProvider}
+                        onLaunch={() => broadcastSms(smishingProvider, smishingNumbers, smishingMsg)}
+                    />
+                )}
                 {activeTab === 'puppeteer' && <PuppeteerGod sessions={{}} activeSid={null} />}
-                {activeTab === 'valkyrie' && <ValkyrieVoice voices={[]} templates={{}} />}
+                {activeTab === 'valkyrie' && (
+                    <ValkyrieVoice
+                        voices={voices}
+                        templates={vishingTemplates}
+                        text={vhishingText}
+                        setText={setVhishingText}
+                        selectedVoice={selectedVoice}
+                        setSelectedVoice={setSelectedVoice}
+                        selectedTemplate={selectedVoiceTemplate}
+                        onTemplateSelect={(t) => {
+                            setSelectedVoiceTemplate(t);
+                            if (vishingTemplates[t]) setVhishingText(vishingTemplates[t].text);
+                        }}
+                        onGenerate={async () => {
+                            const url = await generateSpeech(vhishingText, selectedVoice);
+                            if (url) setLogs(prev => [...prev, `[+] Voice audio generated: ${url}`]);
+                        }}
+                    />
+                )}
+                {activeTab === 'apex' && <RecoveryTemplates />}
             </div>
 
             <SettingsModal

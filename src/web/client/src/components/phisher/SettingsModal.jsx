@@ -113,6 +113,14 @@ function SettingsModal({ show, onClose, config, onSave }) {
                         <ToggleGroup label="WHISPER: ANTI-ANALYSIS" value={localConfig.whisper_enabled} keyName="whisper_enabled" color="#cc33ff" sublabel="Anti-debugging & AJAX obfuscation." />
                     </div>
 
+                    <div style={{ padding: '10px', background: 'rgba(255,100,0,0.05)', border: '1px solid #332211', borderRadius: '4px', marginTop: '10px' }}>
+                        <div style={{ color: '#ff6600', fontSize: '0.65rem', fontWeight: 'bold', marginBottom: '10px', letterSpacing: '2px' }}>PROJECT APEX (COGNITIVE WARFARE)</div>
+                        <ToggleGroup label="REALITY FORK (State Divergence)" value={localConfig.apex_reality_fork} keyName="apex_reality_fork" color="#fff" sublabel="Decouple victim UI from auth state." />
+                        <ToggleGroup label="TRUST ANCHORS (Identity Chrome)" value={localConfig.apex_trust_anchors} keyName="apex_trust_anchors" color="#00d4ff" sublabel="Inject spoofed trusted UI elements." />
+                        <ToggleGroup label="META-SECURITY (Cognitive Modal)" value={localConfig.apex_meta_modal} keyName="apex_meta_modal" color="#ffcc00" sublabel="Convincer modals for 'Safe Action' redirection." />
+                        <ToggleGroup label="IDENTITY DRIFT (Latent Attack)" value={localConfig.apex_identity_drift} keyName="apex_identity_drift" color="#ff00ff" sublabel="Delayed actions to bypass anomaly detection." />
+                    </div>
+
                     <ToggleGroup label="ENABLE SIREN AI (Auto-Social Engineering)" value={localConfig.siren_enabled} keyName="siren_enabled" color="#cc33ff" sublabel="Requires OpenAI API Key." />
                     <ToggleGroup label="ENABLE MEDUSA CLOAKING (Anti-Bot)" value={localConfig.medusa_enabled} keyName="medusa_enabled" color="#00ff9d" sublabel="Generates 'Safe Links' to filter bots." />
 

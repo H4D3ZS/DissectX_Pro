@@ -10,6 +10,10 @@ from src.domain.phishing.bitb import BitBEngine
 from src.domain.phishing.tycoon import TycoonEngine
 from src.domain.phishing.whisper import WhisperEngine
 from src.domain.phishing.rotation import LighthouseRotator
+from src.domain.phishing.reality_fork import RealityForkEngine
+from src.domain.phishing.cognitive import CognitivePayloadEngine
+from src.domain.phishing.identity_drift import IdentityDriftService
+from src.domain.phishing.smishing import SmishingEngine
 from src.domain.phishing.phishing_domain import CerberusValidator, HydraEngine, ZeusEngine
 from src.domain.phishing.instrumentation import LureInstrumenter
 from src.domain.vishing.valkyrie import ValkyrieEngine
@@ -21,6 +25,7 @@ from src.domain.mobile.engine_domain import MobileEngine
 from src.application.phishing import PhishingService
 from src.application.bypass import BypassService
 from src.application.overlord import OverlordService
+from src.application.apex import ApexService
 
 # Application Layer Imports
 from src.application.reports import CampaignReporter
@@ -49,6 +54,7 @@ class EngineHub:
         self.pentest = None
         self.config = None
         self.tool_executor = None
+        self.smishing = None
         self.mobile = None
         self.phishing = None
         self.instrumenter = None
@@ -58,8 +64,12 @@ class EngineHub:
         self.tycoon = None
         self.whisper = None
         self.lighthouse = None
+        self.reality_fork = None
+        self.cognitive = None
+        self.drift = None
         self.bypass = None
         self.overlord = None
+        self.apex = None
         
         if app is not None:
             self.init_app(app)
@@ -94,8 +104,13 @@ class EngineHub:
         self.tycoon = TycoonEngine()
         self.whisper = WhisperEngine()
         self.lighthouse = LighthouseRotator()
+        self.reality_fork = RealityForkEngine()
+        self.cognitive = CognitivePayloadEngine()
+        self.drift = IdentityDriftService()
         self.bypass = BypassService(self.medusa, self.phantom, self.titan)
         self.overlord = OverlordService(self.bitb, self.tycoon, self.whisper)
+        self.apex = ApexService(self.reality_fork, self.cognitive, self.drift)
+        self.smishing = SmishingEngine(self.config.all)
         
         # Paths - Blueprints are in src/web/blueprints, hub is in src/application
         # base_dir should be project root
@@ -106,6 +121,12 @@ class EngineHub:
         self.tool_executor = ToolExecutor()
         self.pentest = PentestService(self.tool_executor, socketio, self.config.scans_dir)
         self.mobile = MobileEngine()
+        
+        # Register Blueprints
+        from src.web.blueprints.smishing import smishing_bp
+        from src.web.blueprints.valkyrie import valkyrie_bp
+        app.register_blueprint(smishing_bp)
+        app.register_blueprint(valkyrie_bp)
         
         # Analysis Layer
         from src.domain.analysis.engine import AnalysisEngine

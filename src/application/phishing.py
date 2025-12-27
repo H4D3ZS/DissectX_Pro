@@ -53,7 +53,10 @@ class PhishingService:
         # 3. OVERLORD PhaaS Instrumentation (Application Layer)
         final_html = hub.overlord.instrument_phaas_lure(final_html, hub.config.all)
         
-        # 4. Persistence (Infrastructure concern handled in Application Layer)
+        # 4. PROJECT APEX: Cognitive Warfare (Application Layer)
+        final_html = hub.apex.apply_apex_tactics(final_html, hub.config.all)
+        
+        # 5. Persistence (Infrastructure concern handled in Application Layer)
         base_path = Path(__file__).parent.parent.parent
         for folder in ['public', 'dist']:
             target = base_path / 'src' / 'web' / 'client' / folder / 'custom_lure.html'
