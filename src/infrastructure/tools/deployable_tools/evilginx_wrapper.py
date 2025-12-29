@@ -59,11 +59,11 @@ auth_tokens:
     keys: ["session_id", "auth_token", "SID", "JSESSIONID", "LBSESSION", "SMS_SESSION", "OAuth_Token", "X-Auth-Token", ".*"]
 credentials:
   username:
-    key: "(?i)username|user|email|login|id|userid|user_id|account|member_id|j_username|txtUser|usr|uid"
+    key: "username"
     search: "(.*)"
     type: "post"
   password:
-    key: "(?i)password|pass|pin|secret|j_password|pwd|txtPassword|psw|pw"
+    key: "password"
     search: "(.*)"
     type: "post"
 login:
