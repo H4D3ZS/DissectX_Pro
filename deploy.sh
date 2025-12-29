@@ -1,12 +1,14 @@
 #!/bin/bash
-# DissectX Premium Deployment Script
-# Usage: sudo ./deploy.sh [domain]
+# DissectX Pro - Multi-Distro Deployment Script
+# Usage: sudo ./deploy.sh
+# Supports: Ubuntu, Debian, Kali, Parrot OS
 
 set -e
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
+YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 echo -e "${BLUE}[*] DissectX Deployment Initiated...${NC}"
@@ -17,53 +19,89 @@ if [ "$EUID" -ne 0 ]; then
   exit 1
 fi
 
-# 2. System Dependencies
+# 2. OS Detection & Info
+if [ -f /etc/os-release ]; then
+    . /etc/os-release
+    OS_NAME=$NAME
+    OS_VERSION=$VERSION_ID
+    echo -e "${GREEN}[+] Detected OS: $OS_NAME $OS_VERSION${NC}"
+else
+    echo -e "${YELLOW}[!] OS detection failed. Assuming Debian-based system.${NC}"
+fi
+
+echo -e "${BLUE}[*] Kernel: $(uname -r)${NC}"
+
+# 3. System Dependencies
 echo -e "${BLUE}[*] Installing System Dependencies...${NC}"
+export DEBIAN_FRONTEND=noninteractive
+
+# Update package lists
 apt-get update
-# Install Node.js 18.x or 20.x if not present (simplified for standard Ubuntu/Debian)
+
+# Base packages common to all supported distros
+PACKAGES="python3-pip python3-venv nginx certbot python3-certbot-nginx tmux curl git build-essential libssl-dev libffi-dev"
+
+# Install Node.js logic
 if ! command -v node &> /dev/null; then
     echo -e "${BLUE}[*] Installing Node.js...${NC}"
+    # Use NodeSource for consistent versioning across distros
     curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-    apt-get install -y nodejs
+    PACKAGES="$PACKAGES nodejs"
+else
+    echo -e "${GREEN}[+] Node.js $(node -v) is already installed.${NC}"
 fi
-apt-get install -y python3-pip python3-venv nginx certbot python3-certbot-nginx tmux
 
-# 3. Frontend Build
+# Install all packages
+apt-get install -y $PACKAGES
+
+# 4. Frontend Build
 echo -e "${BLUE}[*] Building React Frontend...${NC}"
 cd src/web/client
+# Ensure clean install for frontend too
+rm -rf node_modules package-lock.json
 npm install
 npm run build
 cd ../../..
 
-# 4. Backend Dependencies
-echo -e "${BLUE}[*] Installing Python Dependencies...${NC}"
-# Create Virtual Env if not exists
-if [ ! -d "venv" ]; then
-    python3 -m venv venv
+# 5. Backend Dependencies
+echo -e "${BLUE}[*] Installing Python Backend...${NC}"
+
+# Force Clean Virtual Environment (Fixes 'blinker', 'externally-managed', etc.)
+if [ -d "venv" ]; then
+    echo -e "${YELLOW}[*] Removing existing virtual environment for clean install...${NC}"
+    rm -rf venv
 fi
+
+echo -e "${BLUE}[*] Creating new venv...${NC}"
+python3 -m venv venv
 source venv/bin/activate
-pip install --upgrade pip
-pip install -r requirements.txt
-# Ensure pm2 is installed for process management
+
+echo -e "${BLUE}[*] Upgrading pip...${NC}"
+./venv/bin/pip install --upgrade pip
+
+echo -e "${BLUE}[*] Installing requirements (robust mode)...${NC}"
+# Use --ignore-installed to handle potential system package conflicts safely within venv
+./venv/bin/pip install -r requirements.txt --ignore-installed
+
+# Ensure pm2 is installed globally
 if ! command -v pm2 &> /dev/null; then
-    echo -e "${BLUE}[*] Installing PM2...${NC}"
+    echo -e "${BLUE}[*] Installing PM2 Process Manager...${NC}"
     npm install -g pm2
 fi
 
-# 5. Configuration
-echo -e "${GREEN}[+] Build Complete.${NC}"
-echo -e "${BLUE}[*] To start the dashboard, use:${NC}"
-echo -e "    pm2 start \"./venv/bin/python3 main.py --web --port 5000\" --name dissectx-dashboard"
-echo -e "${BLUE}[*] To deploy Phishing Infrastructure:${NC}"
-echo -e "    The dashboard will handle Nginx/Certbot orchestration dynamically."
+# 6. Final Configuration & Launch
+echo -e "${GREEN}[+] Build & Install Complete.${NC}"
+echo -e "${BLUE}[*] Dashboard Command:${NC}"
+echo -e "    pm2 start main.py --interpreter ./venv/bin/python3 --name dissectx-dashboard -- --web --port 5000"
 
-# 6. PM2 Startup
 read -p "Do you want to start the dashboard now? (y/n) " -n 1 -r
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]; then
     pm2 delete dissectx-dashboard 2>/dev/null || true
-    pm2 start main.py --interpreter ./venv/bin/python3 --name dissectx-dashboard -- --web --port 5000
+    # Use explicit interpreter path for reliability
+    pm2 start main.py --interpreter ./venv/bin/python3 --name dissectx-dashboard -- --web --port 5000 --no-autorestart
     pm2 save
     pm2 startup
     echo -e "${GREEN}[+] Dashboard Online at http://YOUR_VPS_IP:5000${NC}"
+    echo -e "${YELLOW}[!] Logs: pm2 logs dissectx-dashboard${NC}"
 fi
