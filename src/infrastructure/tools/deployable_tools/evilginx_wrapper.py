@@ -425,6 +425,7 @@ class VpsOrchestrator:
 server {{
     listen 80;
     server_name {self.domain} *.{self.domain};
+    large_client_header_buffers 4 32k;
 
     location / {{
         {'return 301 https://$host$request_uri;' if ssl_cert else 'proxy_pass http://127.0.0.1:8080;'}
