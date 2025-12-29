@@ -59,12 +59,12 @@ auth_tokens:
     keys: ["session_id", "auth_token", "SID", "JSESSIONID", ".*"]
 credentials:
   username:
-    key: "username"
-    search: ".*"
+    key: "(?i)username|user|email|login|id|userid|user_id|account|member_id|j_username|txtUser|usr|uid"
+    search: "(.*)"
     type: "post"
   password:
-    key: "password"
-    search: ".*"
+    key: "(?i)password|pass|pin|secret|j_password|pwd|txtPassword|psw|pw"
+    search: "(.*)"
     type: "post"
 login:
   domain: "{subdomain}.{domain}"
