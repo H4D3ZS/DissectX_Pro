@@ -551,6 +551,10 @@ class EvilginxDriver:
         
         # Ensure log dir exists
         self.creds_file.parent.mkdir(exist_ok=True)
+        
+        # Initialize input queue for dynamic command injection
+        import queue
+        self.input_queue = queue.Queue()
 
     def start(self, clean_start=False, developer_mode=False):
         # Use a local configuration directory to avoid conflicts with global ~/.evilginx
@@ -577,6 +581,22 @@ class EvilginxDriver:
         )
         t = threading.Thread(target=self._stream_output, daemon=True)
         t.start()
+        
+        # Start Input Consumer Thread
+        t_in = threading.Thread(target=self._input_loop, daemon=True)
+        t_in.start()
+
+    def _input_loop(self):
+        """Consumes commands from queue and writes to Evilginx stdin"""
+        while True:
+            cmd = self.input_queue.get()
+            if cmd is None: break
+            if self.process and self.process.stdin:
+                try:
+                    self.process.stdin.write(cmd + "\n")
+                    self.process.stdin.flush()
+                except Exception as e:
+                    print(f"[-] Input Error: {e}", flush=True)
 
     def _stream_output(self):
         """Pipes child stdout to parent stdout and PARSES CREDENTIALS"""
@@ -958,6 +978,13 @@ class SpidermanOrchestrator:
             http_p = "80"
             https_p = "443"
             autocert = "off"
+            
+            # FORCE RESET: Clear any stale VPS configurations
+            # If we don't do this, a previous VPS run leaves 'config ipv4 external X.X.X.X'
+            # which breaks local binding.
+            self.input_queue.put("config ipv4 external \"\"") 
+            self.input_queue.put("config ipv4 bind 127.0.0.1")
+            
             self._free_port(80)
             self._free_port(443)
 
