@@ -170,6 +170,21 @@ landing_path:
                     if (arguments[2]) arguments[2] = rewrite(arguments[2]);
                     return originalPushState.apply(this, arguments);
                 };
+                
+                // --- POLYFILL STUBS FOR STRIPPED TRACKERS ---
+                // Prevents DT_OBJECT_MISSING errors which break login flow
+                window.DT = { 
+                    now: () => Date.now(), 
+                    rum: { isReady: () => true },
+                    init: () => {}, 
+                    identifyUser: () => {} 
+                };
+                window.dtrum = window.DT;
+                window._satellite = { track: () => {}, getVar: () => "" };
+                window.s_gi = () => ({ t: () => {}, tl: () => {} });
+                window.s = window.s_gi();
+                // --------------------------------------------
+
             })();
             """.replace('\\', '\\\\').replace('"', '\\"').replace('\n', ' ')
 
