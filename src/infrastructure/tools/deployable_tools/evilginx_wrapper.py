@@ -968,11 +968,25 @@ class SpidermanOrchestrator:
              print(f"[+] 🌍 PUBLIC PHISHING URL: {final_url}", flush=True)
              print(f"[+] LURE_URL: {final_url}", flush=True) 
         else:
+             # In VPS mode with valid certs, default to HTTPS logic
              proto = "https" if (autocert == "on" or is_local) else "http"
+             
+             # If using nip.io fallback without certs, downgrade to HTTP
+             if "nip.io" in fake_domain and autocert == "off":
+                 proto = "http"
+
              port_suffix = ""
              # Add port suffix if not using standard 80/443
              current_p = http_p if proto == "http" else https_p
-             if (proto == "http" and current_p != "80") or (proto == "https" and current_p != "443"):
+             
+             # Logic fix: Don't show internal binding ports (8080/8081) if we are in VPS mode (nginx handles 80/443)
+             should_show_port = True
+             if is_vps:
+                 should_show_port = False # Nginx fronts us on standard ports
+             elif (proto == "http" and current_p == "80") or (proto == "https" and current_p == "443"):
+                 should_show_port = False
+
+             if should_show_port:
                  port_suffix = f":{current_p}"
                  
              path = ""
