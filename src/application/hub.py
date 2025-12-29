@@ -16,11 +16,13 @@ from src.domain.phishing.identity_drift import IdentityDriftService
 from src.domain.phishing.smishing import SmishingEngine
 from src.domain.phishing.phishing_domain import CerberusValidator, HydraEngine, ZeusEngine
 from src.domain.phishing.instrumentation import LureInstrumenter
+from src.domain.phishing.ragnarok import RagnarokEngine
 from src.domain.vishing.valkyrie import ValkyrieEngine
 from src.domain.branding.chameleon import ChameleonEngine
 from src.domain.intelligence.engine import IntelligentDecisionEngine
 from src.domain.vulnerability.scanner import VulnChainScanner
 from src.domain.mobile.engine_domain import MobileEngine
+from src.domain.mobile.ragnarok_exploit import AndroidExploitEngine
 
 from src.application.phishing import PhishingService
 from src.application.bypass import BypassService
@@ -70,6 +72,8 @@ class EngineHub:
         self.bypass = None
         self.overlord = None
         self.apex = None
+        self.ragnarok = None
+        self.android_exploit = None
         
         if app is not None:
             self.init_app(app)
@@ -110,7 +114,9 @@ class EngineHub:
         self.bypass = BypassService(self.medusa, self.phantom, self.titan)
         self.overlord = OverlordService(self.bitb, self.tycoon, self.whisper)
         self.apex = ApexService(self.reality_fork, self.cognitive, self.drift)
-        self.smishing = SmishingEngine(self.config.all)
+        self.ragnarok = RagnarokEngine()
+        self.android_exploit = AndroidExploitEngine()
+        self.smishing = SmishingEngine(self.config.all_settings)
         
         # Paths - Blueprints are in src/web/blueprints, hub is in src/application
         # base_dir should be project root
@@ -120,14 +126,6 @@ class EngineHub:
         
         self.tool_executor = ToolExecutor()
         self.pentest = PentestService(self.tool_executor, socketio, self.config.scans_dir)
-        self.mobile = MobileEngine()
-        
-        # Register Blueprints
-        from src.web.blueprints.smishing import smishing_bp
-        from src.web.blueprints.valkyrie import valkyrie_bp
-        app.register_blueprint(smishing_bp)
-        app.register_blueprint(valkyrie_bp)
-        
         # Analysis Layer
         from src.domain.analysis.engine import AnalysisEngine
         self.analysis = AnalysisEngine()

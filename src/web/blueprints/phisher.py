@@ -139,6 +139,14 @@ def get_credentials():
     """Retrieves all captured credentials."""
     return jsonify(hub.phishing.get_captured_credentials())
 
+@phisher_bp.route('/api/phisher/status', methods=['GET'])
+def get_status():
+    """Retrieves the current active mission state for UI persistence."""
+    return jsonify({
+        "status": "success",
+        "mission": hub.phishing.get_mission_state()
+    })
+
 @phisher_bp.route('/api/phisher/zeus/launch', methods=['POST'])
 @validate_json(['target', 'type'])
 def launch_zeus():

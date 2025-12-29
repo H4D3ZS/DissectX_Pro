@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useLogs } from '../context/LogContext';
 import socket from '../utils/socket';
 import { usePhishTemplates } from './usePhishTemplates';
 import { useCampaigns } from './useCampaigns';
 import { useIntercept } from './useIntercept';
 
 export function usePhisher() {
-    const [logs, setLogs] = useState([]);
+    const { logs, addLog } = useLogs();
     const [statusMessage, setStatusMessage] = useState('SYSTEM READY');
     const logsEndRef = useRef(null);
 
@@ -16,33 +17,22 @@ export function usePhisher() {
         verifyResult, verifying, handleAutoPhish, handleSelectTemplate, handleVerify
     } = useCampaigns();
     const {
-        credentials, fetchCredentials, cerberusResults, zeusAttacks,
+        credentials, fetchCredentials, cerberusResults, zeusAttacks, ragnarokExtractions,
         handleCheckReuse, handleLaunchZeus, handleStopZeus
     } = useIntercept();
 
+    // 1. Initial Setup (Mount Only)
     useEffect(() => {
         fetchPhishTemplates();
-        const interval = setInterval(fetchCredentials, 5000);
-
-        const onLog = (msg) => {
-            const text = typeof msg === 'string' ? msg : (msg.data || JSON.stringify(msg));
-            setLogs(prev => [...prev.slice(-99), text]);
-            if (text.includes("ACTIVE") || text.includes("URL")) setStatus('active');
-        };
-
-        socket.on('log', onLog);
-
-        return () => {
-            clearInterval(interval);
-            socket.off('log', onLog);
-        };
-    }, [fetchPhishTemplates, fetchCredentials, setStatus]);
+        const interval = setInterval(fetchCredentials, 10000); // 10s is plenty for background polling
+        return () => clearInterval(interval);
+    }, [fetchPhishTemplates, fetchCredentials]); // Stable deps
 
     const orchestratedAutoPhish = useCallback(async () => {
         setStatusMessage('INITIALIZING ATTACK VECTOR...');
-        setLogs(prev => [...prev, `[*] Initiating Auto-Phish for: ${targetUrl}`]);
+        addLog(`[*] Initiating Auto-Phish for: ${targetUrl}`, 'INFO');
         await handleAutoPhish(targetUrl);
-    }, [handleAutoPhish, targetUrl]);
+    }, [handleAutoPhish, targetUrl, addLog]);
 
     const handleManualUpload = useCallback(async (file) => {
         const formData = new FormData();
@@ -51,15 +41,15 @@ export function usePhisher() {
             const res = await fetch('/api/phisher/import-lure', { method: 'POST', body: formData });
             if (res.ok) {
                 const data = await res.json();
-                setLogs(prev => [...prev.slice(-99), `[+] Manual lure uploaded: ${data.lure_url}`]);
+                addLog(`[+] Manual lure uploaded: ${data.lure_url}`, 'SUCCESS');
                 setLureUrl(data.lure_url);
                 setStatus('active');
             }
         } catch (err) {
             console.error("Upload failed:", err);
-            setLogs(prev => [...prev.slice(-99), `[-] Upload failed: ${err.message}`]);
+            addLog(`[-] Upload failed: ${err.message}`, 'ERROR');
         }
-    }, [setLureUrl, setStatus]);
+    }, [setLureUrl, setStatus, addLog]);
 
     return {
         // State
@@ -71,6 +61,7 @@ export function usePhisher() {
         templates, loadingTemplates,
         cerberusResults,
         zeusAttacks,
+        ragnarokExtractions,
         verifyResult, verifying,
 
         // Actions

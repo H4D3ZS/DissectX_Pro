@@ -14,28 +14,35 @@ function TemplateGallery({ templates, loadingTemplates, onSelectTemplate }) {
             ) : (
                 Object.entries(templates).map(([category, items]) => (
                     <div key={category} style={{ marginBottom: '20px' }}>
-                        <div style={{ fontSize: '0.7rem', color: '#4da6ff', borderBottom: '1px solid #003366', paddingBottom: '3px', marginBottom: '10px', fontWeight: 'bold' }}>
-                            {category.toUpperCase()}
+                        <div style={{ fontSize: '0.75rem', color: '#ff3333', borderBottom: '1px solid #333666', paddingBottom: '5px', marginBottom: '15px', fontWeight: 'bold' }}>
+                            <i className="fas fa-layer-group"></i> {category.toUpperCase()}
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '10px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '15px' }}>
                             {items.map(tpl => (
                                 <div
                                     key={tpl.path}
                                     onClick={() => onSelectTemplate(tpl.path)}
                                     className="cyber-input"
                                     style={{
-                                        padding: '10px',
+                                        padding: '15px 10px',
                                         cursor: 'pointer',
-                                        fontSize: '0.8rem',
+                                        fontSize: '0.9rem',
                                         textAlign: 'center',
-                                        background: 'rgba(0,210,255,0.05)',
-                                        transition: 'all 0.2s',
-                                        border: '1px solid #111'
+                                        background: 'rgba(255,51,51,0.02)',
+                                        transition: 'all 0.15s',
+                                        border: '1px solid #1a1a1a',
+                                        borderRadius: '4px'
                                     }}
-                                    onMouseOver={e => e.currentTarget.style.borderColor = '#00d2ff'}
-                                    onMouseOut={e => e.currentTarget.style.borderColor = '#111'}
+                                    onMouseOver={e => {
+                                        e.currentTarget.style.borderColor = '#ff3333';
+                                        e.currentTarget.style.background = 'rgba(255,51,51,0.05)';
+                                    }}
+                                    onMouseOut={e => {
+                                        e.currentTarget.style.borderColor = '#1a1a1a';
+                                        e.currentTarget.style.background = 'rgba(255,51,51,0.02)';
+                                    }}
                                 >
-                                    <i className="fas fa-file-code" style={{ display: 'block', fontSize: '1.5rem', marginBottom: '8px', color: '#00d2ff' }}></i>
+                                    <i className="fas fa-file-code" style={{ display: 'block', fontSize: '1.8rem', marginBottom: '10px', color: '#888' }}></i>
                                     {tpl.name}
                                 </div>
                             ))}

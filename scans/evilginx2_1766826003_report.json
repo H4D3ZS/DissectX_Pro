@@ -1,0 +1,42 @@
+{
+    "task_id": "evilginx2_1766826003",
+    "target": "https://online.unionbankph.com/online-banking/login#!/login",
+    "mission_type": "Manual EVILGINX2",
+    "started_at": "2025-12-28T01:00:03.077756",
+    "finished_at": "2025-12-28T01:00:55.086552",
+    "steps": [
+        {
+            "tool": "evilginx2",
+            "phase": "MANUAL",
+            "cmd": "python3 -u /Users/hades/Desktop/DissectX/src/infrastructure/tools/deployable_tools/evilginx_wrapper.py -t https://online.unionbankph.com/online-banking/login/login",
+            "status": "completed",
+            "output_snapshot": [
+                "\ud83d\udd77\ufe0f SPIDERMAN MODE ACTIVATED \ud83d\udd77\ufe0f",
+                "==============================",
+                "High-Fidelity Phishing Orchestrator",
+                "> Stealth Shield: ACTIVE",
+                "> Telegram Hook:  READY",
+                "> Bot Protection: MAX",
+                "[*] \ud83c\udfaf TARGET ACQUIRED: https://online.unionbankph.com/online-banking/login/login",
+                "[*] \ud83d\ude80 Initializing Infrastructure in parallel...",
+                "[*] \ud83e\uddf9 Cleaning up port 8080...",
+                "[*] \ud83e\uddf9 Cleaning up port 4300...",
+                "[*] \ud83c\udfe0 No Tunnel/VPS configured. Defaulting to Local Development Mode.",
+                "==================================================",
+                "\ud83d\udee0\ufe0f  HOSTS FILE SYNCHRONIZATION",
+                "[!] NOT RUNNING AS ROOT. Manual update required.",
+                "--------------------------------------------------",
+                "127.0.0.1\tdissectx.dev",
+                "127.0.0.1\tonline.dissectx.dev",
+                "127.0.0.1\twww.dissectx.dev",
+                "--------------------------------------------------",
+                "=================================================="
+            ]
+        }
+    ],
+    "vulnerabilities": [
+        "High-Fidelity Phishing Orchestrator"
+    ],
+    "exploits": [],
+    "summary": "Assessment complete. 1 vulnerabilities identified."
+}

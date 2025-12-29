@@ -22,6 +22,21 @@ class SocketIOHandler(logging.Handler):
                 ui_level = LOG_LEVEL_WARNING
             
             self.socketio.emit('log', {'data': msg, 'level': ui_level}, namespace=self.namespace)
+            
+            # Auto-sync Phishing Mission state if markers are found in logs
+            if "LURE_URL:" in msg or "SPIDERMAN OPERATION ACTIVE" in msg:
+                 try:
+                    from src.application.hub import hub
+                    if "LURE_URL:" in msg:
+                        import re
+                        match = re.search(r"LURE_URL:\s*(https?://\S+)", msg, re.IGNORECASE)
+                        if match:
+                            hub.phishing.set_mission_state("active", lure_url=match.group(1).strip())
+                    elif "SPIDERMAN OPERATION ACTIVE" in msg:
+                        hub.phishing.set_mission_state("active")
+                 except Exception as e:
+                     # Don't let state sync crash the logger
+                     pass
         except Exception:
             self.handleError(record)
 

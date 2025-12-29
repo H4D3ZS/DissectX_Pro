@@ -1,0 +1,43 @@
+{
+    "task_id": "evilginx2_1766826756",
+    "target": "https://www.unionbankph.com/unionbankonline/secure-login",
+    "mission_type": "Manual EVILGINX2",
+    "started_at": "2025-12-28T01:12:36.975623",
+    "finished_at": "2025-12-28T01:12:37.289158",
+    "steps": [
+        {
+            "tool": "evilginx2",
+            "phase": "MANUAL",
+            "cmd": "python3 -u /Users/hades/Desktop/DissectX/src/infrastructure/tools/deployable_tools/evilginx_wrapper.py -t https://www.unionbankph.com/unionbankonline/secure-login",
+            "status": "completed",
+            "output_snapshot": [
+                "\ud83d\udd77\ufe0f SPIDERMAN MODE ACTIVATED \ud83d\udd77\ufe0f",
+                "==============================",
+                "High-Fidelity Phishing Orchestrator",
+                "> Stealth Shield: ACTIVE",
+                "> Telegram Hook:  READY",
+                "> Bot Protection: MAX",
+                "[*] \ud83c\udfaf TARGET ACQUIRED: https://www.unionbankph.com/unionbankonline/secure-login",
+                "[!] No deployment target (Local/VPS) set. Enabling fallback Tunneling...",
+                "[*] \ud83c\udf2a\ufe0f TUNNEL MODE: ACTIVE (TunnelTo)",
+                "[*] \ud83d\ude80 Initializing Infrastructure in parallel...",
+                "[*] \ud83e\uddf9 Cleaning up port 8080...",
+                "[*] \ud83e\uddf9 Cleaning up port 4300...",
+                "[*] \ud83d\ude80 Tunneling: Starting TunnelTo over port 8080...",
+                "Traceback (most recent call last):",
+                "File \"/Users/hades/Desktop/DissectX/src/infrastructure/tools/deployable_tools/evilginx_wrapper.py\", line 1058, in <module>",
+                "main()",
+                "~~~~^^",
+                "File \"/Users/hades/Desktop/DissectX/src/infrastructure/tools/deployable_tools/evilginx_wrapper.py\", line 1044, in main",
+                "orchestrator.auto_phish(",
+                "~~~~~~~~~~~~~~~~~~~~~~~^"
+            ]
+        }
+    ],
+    "vulnerabilities": [
+        "High-Fidelity Phishing Orchestrator",
+        "FileNotFoundError: [Errno 2] No such file or directory: 'tunnelto'"
+    ],
+    "exploits": [],
+    "summary": "Assessment complete. 2 vulnerabilities identified."
+}
