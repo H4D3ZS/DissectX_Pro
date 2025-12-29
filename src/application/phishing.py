@@ -146,6 +146,8 @@ class PhishingService:
                                 "username": fc.get("username"),
                                 "password": fc.get("password"),
                                 "source": fc.get("source", "evilginx"),
+                                "type": "credential",
+                                "timestamp": fc.get("timestamp") or datetime.now().isoformat(),
                                 "captured_at": fc.get("timestamp") or datetime.now().isoformat()
                             })
             except Exception as e:
