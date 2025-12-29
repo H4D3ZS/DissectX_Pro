@@ -444,6 +444,7 @@ server {{
 server {{
     listen 443 ssl;
     server_name {self.domain} *.{self.domain};
+    large_client_header_buffers 4 32k;
 
     ssl_certificate {ssl_cert};
     ssl_certificate_key {ssl_key};
