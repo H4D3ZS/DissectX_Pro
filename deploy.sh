@@ -51,10 +51,28 @@ else
     echo -e "${GREEN}[+] Node.js $(node -v) is already installed.${NC}"
 fi
 
+# Install Golang for Evilginx
+if ! command -v go &> /dev/null; then
+    echo -e "${BLUE}[*] Installing Golang (Required for Phishing Engine)...${NC}"
+    PACKAGES="$PACKAGES golang-go"
+fi
+
 # Install all packages
 apt-get install -y $PACKAGES
 
-# 4. Frontend Build
+# 4. Build Phishing Engine (Evilginx)
+echo -e "${BLUE}[*] Building Evilginx Phishing Core...${NC}"
+if [ -d "evilginx2" ]; then
+    cd evilginx2
+    # Ensure Make is installed (build-essential covers it)
+    make
+    echo -e "${GREEN}[+] Evilginx binary compiled.${NC}"
+    cd ..
+else
+    echo -e "${RED}[!] 'evilginx2' directory not found! Phishing module may fail.${NC}"
+fi
+
+# 5. Frontend Build
 echo -e "${BLUE}[*] Building React Frontend...${NC}"
 cd src/web/client
 # Ensure clean install for frontend too
