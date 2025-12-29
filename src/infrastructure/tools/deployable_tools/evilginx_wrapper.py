@@ -604,6 +604,8 @@ class EvilginxDriver:
         t = threading.Thread(target=self._stream_output, daemon=True)
         t.start()
         
+        # Start Input Consumer Thread
+        t_in = threading.Thread(target=self._input_loop, daemon=True)
         t_in.start()
 
     def _input_loop(self):
