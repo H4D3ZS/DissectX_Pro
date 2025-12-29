@@ -763,9 +763,30 @@ class SpidermanOrchestrator:
                  is_local = True
 
         if is_local:
-            fake_domain = custom_domain if custom_domain else "dissectx.local"
-            print(f"[*] 🏠 Local Mode: Using {fake_domain}", flush=True)
-            self._manage_hosts_file(fake_domain, target_url)
+            # Try to auto-detect public IP for a better experience than 'dissectx.local'
+            # using .nip.io for wildcard subdomain support
+            public_ip = None
+            try:
+                import urllib.request
+                public_ip = urllib.request.urlopen('https://api.ipify.org', timeout=3).read().decode('utf8').strip()
+            except:
+                pass
+
+            if custom_domain:
+                fake_domain = custom_domain
+            elif public_ip:
+                # Use nip.io to enable subdomains on an IP (e.g. login.1.2.3.4.nip.io -> 1.2.3.4)
+                fake_domain = f"{public_ip}.nip.io"
+                print(f"[*] 🌐 Auto-Detected IP: Using Wildcard DNS {fake_domain}", flush=True)
+            else:
+                fake_domain = "dissectx.local"
+
+            print(f"[*] 🏠 Local/IP Mode: Using {fake_domain}", flush=True)
+            
+            # Only manage hosts file if NOT using nip.io (which resolves real DNS)
+            if "nip.io" not in fake_domain:
+                self._manage_hosts_file(fake_domain, target_url)
+
             http_p = "80"
             https_p = "443"
             autocert = "off" # developer mode handles this
