@@ -117,7 +117,7 @@ echo
 if [[ $REPLY =~ ^[Yy]$ ]]; then
     pm2 delete dissectx-dashboard 2>/dev/null || true
     # Use explicit interpreter path for reliability
-    pm2 start main.py --interpreter ./venv/bin/python3 --name dissectx-dashboard -- --web --port 5000 --no-autorestart
+    pm2 start main.py --interpreter ./venv/bin/python3 --name dissectx-dashboard --no-autorestart -- --web --port 5000
     pm2 save
     pm2 startup
     echo -e "${GREEN}[+] Dashboard Online at http://YOUR_VPS_IP:5000${NC}"
