@@ -9,6 +9,7 @@ Jinja2>=3.1.2
 click>=8.1.7
 
 # Async Server Workers (Critical for SocketIO)
+aiohttp>=3.8.0
 eventlet>=0.33.3
 gunicorn>=21.2.0
 
