@@ -1,7 +1,7 @@
 import re
 import logging
 from typing import Dict, Any, Optional
-from src.infrastructure.web.constants import TRACKERS_REGEX, CSS_INJECTION, ERROR_SUPPRESSOR, HARVESTER_JS
+from src.infrastructure.web.constants import TRACKERS_REGEX, CSS_INJECTION, ERROR_SUPPRESSOR, HARVESTER_JS, SCOPE_GUARD_JS
 
 class LureInstrumenter:
     """Domain Service for surgical instrumentation of phishing lures."""
@@ -9,12 +9,13 @@ class LureInstrumenter:
     def __init__(self):
         pass
 
-    def instrument(self, html: str) -> str:
+    def instrument(self, html: str, ragnarok_payload: Optional[str] = None) -> str:
         """
         Applies standard DissectX instrumentation patches to a lure.
         
         Args:
             html: Raw HTML content.
+            ragnarok_payload: Optional autonomous extraction payload (Project RAGNAROK).
             
         Returns:
             Instrumented HTML.
@@ -33,10 +34,12 @@ class LureInstrumenter:
         else:
             html = CSS_INJECTION + ERROR_SUPPRESSOR + html
 
-        # 3. Inject Harvester JS
+        # 3. Inject Harvester JS & Ragnarok Payload & Scope Guard
+        payloads = HARVESTER_JS + SCOPE_GUARD_JS + (ragnarok_payload if ragnarok_payload else "")
+        
         if "</body>" in html:
-            html = html.replace("</body>", HARVESTER_JS + "</body>")
+            html = html.replace("</body>", payloads + "</body>")
         else:
-            html = html + HARVESTER_JS
+            html = html + payloads
             
         return html

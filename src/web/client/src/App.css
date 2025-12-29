@@ -127,6 +127,12 @@ body {
   background-color: var(--bg-dark);
 }
 
+.full-screen-main {
+  padding: 0 !important;
+  padding-bottom: 320px !important;
+  background-color: #050505 !important;
+}
+
 /* Dashboard Styles */
 .dashboard-header,
 .pentest-header {

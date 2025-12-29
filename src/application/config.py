@@ -53,7 +53,8 @@ class ConfigService:
             "custom_domain": "",
             "socks5_proxy": "",
             "scans_dir": os.getenv("SCANS_DIR", "scans"),
-            "proxy_url": os.getenv("PROXY_URL", "")
+            "proxy_url": os.getenv("PROXY_URL", ""),
+            "tunnel_enabled": False
         }
         
         self.load()

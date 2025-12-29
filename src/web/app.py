@@ -15,6 +15,8 @@ from src.web.blueprints.valkyrie import valkyrie_bp
 from src.web.blueprints.mobile import mobile_bp
 from src.web.blueprints.reports import reports_bp
 from src.web.blueprints.settings import settings_bp
+from src.web.blueprints.smishing import smishing_bp
+from src.web.blueprints.ragnarok import ragnarok_bp
 
 def create_app():
     base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -22,7 +24,8 @@ def create_app():
     # Root is ../../ so client/dist is at root level or in src/web/client/dist
     client_dist = os.path.abspath(os.path.join(base_dir, 'client', 'dist'))
     
-    app = Flask(__name__, static_folder=client_dist, static_url_path='')
+    app = Flask(__name__, static_folder=None)
+    app.static_dir = client_dist
     app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dissectx-dev-key')
     app.config['MAX_CONTENT_LENGTH'] = 1024 * 1024 * 1024
     
@@ -44,15 +47,17 @@ def create_app():
     app.register_blueprint(mobile_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(settings_bp)
+    app.register_blueprint(smishing_bp)
+    app.register_blueprint(ragnarok_bp)
     
     # Main React Route
     @app.route('/', defaults={'path': ''})
     @app.route('/<path:path>')
     def serve(path):
-        if path != "" and os.path.exists(os.path.join(app.static_folder, path)):
-            return send_from_directory(app.static_folder, path)
+        if path != "" and os.path.exists(os.path.join(app.static_dir, path)):
+            return send_from_directory(app.static_dir, path)
         else:
-            index_path = os.path.join(app.static_folder, 'index.html')
+            index_path = os.path.join(app.static_dir, 'index.html')
             if os.path.exists(index_path):
                 return send_file(index_path)
             return "DissectX UI not built. Run 'npm run build' in client directory.", 404
