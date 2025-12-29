@@ -39,7 +39,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 
 # Base packages common to all supported distros
-PACKAGES="python3-pip python3-venv nginx certbot python3-certbot-nginx tmux curl git build-essential libssl-dev libffi-dev"
+PACKAGES="python3-pip python3-venv nginx certbot python3-certbot-nginx redis-server tmux curl git build-essential libssl-dev libffi-dev"
 
 # Install Node.js logic
 if ! command -v node &> /dev/null; then
