@@ -937,6 +937,7 @@ class SpidermanOrchestrator:
             f"phishlets hostname {phishlet_name} {fake_domain}",
             f"phishlets enable {phishlet_name}",
             f"lures create {phishlet_name}",
+            f"lures edit 0 path /", # Force clean root path
             "lures", # List to confirm
             f"lures get-url 0" # Assuming first one
         ]
