@@ -3,7 +3,7 @@ import threading
 import logging
 import queue
 import re
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Dict, Any
 
 class ToolExecutor:
     """Handles execution of external security tools with real-time output streaming"""
