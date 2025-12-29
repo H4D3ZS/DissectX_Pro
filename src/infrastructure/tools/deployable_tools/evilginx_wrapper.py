@@ -357,12 +357,37 @@ class VpsOrchestrator:
         self.binary_path = Path(binary_path)
         self.base_dir = self.binary_path.parent
 
-    def generate_nginx_config(self) -> str:
-        """Generates Nginx Reverse Proxy configuration for the domain."""
-        return f"""
+    def generate_nginx_config(self, ssl_cert=None, ssl_key=None) -> str:
+        """Generates Nginx Reverse Proxy configuration for the domain (HTTP or HTTPS)."""
+        
+        # Base HTTP block (Always redirects to HTTPS if SSL is available, otherwise proxies)
+        http_block = f"""
 server {{
     listen 80;
     server_name {self.domain} *.{self.domain};
+
+    location / {{
+        {'return 301 https://$host$request_uri;' if ssl_cert else 'proxy_pass http://127.0.0.1:8080;'}
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }}
+}}
+"""
+        
+        # HTTPS block (Only if certs are present)
+        https_block = ""
+        if ssl_cert and ssl_key:
+            https_block = f"""
+server {{
+    listen 443 ssl;
+    server_name {self.domain} *.{self.domain};
+
+    ssl_certificate {ssl_cert};
+    ssl_certificate_key {ssl_key};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
 
     location / {{
         proxy_pass http://127.0.0.1:8080;
@@ -373,6 +398,7 @@ server {{
     }}
 }}
 """
+        return http_block + https_block
 
     def generate_systemd_service(self) -> str:
         """Generates a systemd unit file for DissectX Phisher persistence."""
@@ -401,11 +427,21 @@ WantedBy=multi-user.target
 
         print(f"[*] 🚀 CITADEL: Initializing VPS Orchestration for {self.domain}...", flush=True)
         
-        # 1. Nginx Setup
+        # 1. Check for Existing SSL Certs (Smart Persistence)
+        cert_path = Path(f"/etc/letsencrypt/live/{self.domain}/fullchain.pem")
+        key_path = Path(f"/etc/letsencrypt/live/{self.domain}/privkey.pem")
+        
+        ssl_cert = str(cert_path) if cert_path.exists() else None
+        ssl_key = str(key_path) if key_path.exists() else None
+        
+        if ssl_cert:
+            print(f"[+] 🔍 Found valid SSL certificates for {self.domain}. Enabling HTTPS.", flush=True)
+
+        # 2. Nginx Setup
         try:
             conf_path = Path("/etc/nginx/sites-available") / self.domain
             with open(conf_path, 'w') as f:
-                f.write(self.generate_nginx_config())
+                f.write(self.generate_nginx_config(ssl_cert, ssl_key))
             
             enable_path = Path("/etc/nginx/sites-enabled") / self.domain
             if not enable_path.exists():
@@ -416,16 +452,22 @@ WantedBy=multi-user.target
         except Exception as e:
             print(f"[-] Nginx Setup Error: {e}", flush=True)
 
-        # 2. SSL Setup (Certbot)
-        print("[*] 🔐 Requesting SSL certificates via Certbot...", flush=True)
-        try:
-            # Note: We use --nginx plugin for automatic configuration
-            subprocess.run(f"certbot --nginx -d {self.domain} -d *.{self.domain} --non-interactive --agree-tos --register-unsafely-without-email", shell=True)
-            print("[+] Certbot SSL issuance attempted.", flush=True)
-        except Exception as e:
-            print(f"[-] Certbot Error: {e}", flush=True)
+        # 3. SSL Setup (Certbot) - Only run if NO certs exist or if requested
+        # If we already have certs, we updated Nginx manualy above.
+        if not ssl_cert:
+            print("[*] 🔐 Requesting SSL certificates via Certbot...", flush=True)
+            try:
+                # --nginx plugin usually handles config, but we used manual config above.
+                # We use --nginx to try and get the cert AND install it if possible, 
+                # but if we are here, we are on port 80 (generated above).
+                subprocess.run(f"certbot --nginx -d {self.domain} -d *.{self.domain} --non-interactive --agree-tos --register-unsafely-without-email --redirect", shell=True)
+                print("[+] Certbot SSL issuance attempted.", flush=True)
+            except Exception as e:
+                print(f"[-] Certbot Error: {e}", flush=True)
+        else:
+             print("[*] ✅ SSL already active. Skipping Certbot request.", flush=True)
 
-        # 3. Systemd Setup
+        # 4. Systemd Setup
         print("[*] 🛠️ Setting up systemd persistence...", flush=True)
         try:
             svc_path = Path("/etc/systemd/system/dissectx-phisher.service")
