@@ -1,94 +1,39 @@
-pytest>=7.4.0
-hypothesis>=6.82.0
-# Core dependencies
+# Core Web Framework
+Flask>=3.0.0
+flask-cors>=4.0.0
+flask-socketio>=5.3.6
+Werkzeug>=3.0.1
+python-dotenv>=1.0.0
+requests>=2.31.0
+Jinja2>=3.1.2
+click>=8.1.7
+
+# Async Server Workers (Critical for SocketIO)
+eventlet>=0.33.3
+gunicorn>=21.2.0
+
+# Social Engineering Engines
+gTTS>=2.3.2             # Valkyrie Voice
+beautifulsoup4>=4.12.0  # Cloning/Parsing
+fake-useragent>=1.4.0   # Scraper stealth
+
+# Binary Analysis & Reverse Engineering
 pefile>=2023.2.7
+pyelftools>=0.30
 networkx>=3.0
-
-# Emulation dependencies (for advanced dynamic analysis)
-unicorn>=2.0.0
 capstone>=5.0.0
-
-# TUI dependencies
-textual>=0.41.0
-
-# Web UI dependencies
-flask>=3.0.0
-weasyprint>=60.0  # For PDF export
-reportlab>=3.6.12  # For campaign reports
-gTTS>=2.3.2       # For Valkyrie TTS
-
-pytest-cov>=4.1.0
-
-# ROP gadget finding
+unicorn>=2.0.0
+pwntools>=4.11.0
 ROPGadget>=7.4
 
-# Radare2 integration
-r2pipe>=1.8.0
-
-# Exploitation
-pwntools>=4.11.0
-
-Flask==3.0.0
-Werkzeug==3.0.1
-capstone==5.0.1
-unicorn==2.0.1.post1
-pwntools==4.11.0
-requests==2.31.0
-Jinja2==3.1.2
-MarkupSafe==2.1.3
-itsdangerous==2.1.2
-click==8.1.7
-blinker==1.7.0
-colorama==0.4.6
-pyelftools==0.30
-intervaltree==3.1.0
-sortedcontainers==2.4.0
-psutil==5.9.6
-python-magic==0.4.27
-pygments==2.17.2
-ropgadget==7.4
-paramiko==3.4.0
-pyparsing==3.1.1
-packaging==23.2
-six==1.16.0
-bcrypt==4.1.2
-cryptography==41.0.7
-pynacl==1.5.0
-
-# Advanced exploitation dependencies
-ROPgadget>=7.4  # ROP gadget finding
-ropper>=1.13.0  # Alternative ROP tool
-scikit-learn>=1.3.0  # ML for strategy selection (future use)
-gmpy2>=2.1.5
-Pillow>=10.0.0
-numpy>=1.24.0
-fastmcp>=0.2.0
-beautifulsoup4>=4.12.0
-selenium>=4.15.0
-webdriver-manager>=4.0.0
-aiohttp>=3.8.0
-mitmproxy>=9.0.0
-angr>=9.2.0
-flask-socketio>=5.3.6
-
-# VulnChain Dependencies
-fastapi>=0.104.0
-uvicorn[standard]>=0.24.0
-python-multipart>=0.0.6
-sqlalchemy>=2.0.0
-alembic>=1.13.0
-redis>=5.0.0
-celery>=5.3.0
-python-jose[cryptography]>=3.3.0
-passlib[bcrypt]>=1.7.4
-python-dotenv>=1.0.0
-pydantic>=2.5.0
-pydantic-settings>=2.1.0
-python-dateutil>=2.8.0
-lxml>=4.9.0
-websockets>=12.0
+# Security & Forensics
 dnslib>=0.9.23
-playwright>=1.40.0
-aiohttp
-shodan>=1.31.0
-eventlet>=0.33.3
+scikit-learn>=1.3.0
+cryptography>=41.0.0
+paramiko>=3.4.0         # SSH Automation
+
+# Testing & Utilities
+pytest>=7.4.0
+pytest-cov>=4.1.0
+colorama>=0.4.6
+psutil>=5.9.0
