@@ -808,9 +808,42 @@ class SpidermanOrchestrator:
             except:
                 print("[!] Could not detect public IP. Check internet connectivity.", flush=True)
             
+            try:
+                # Check for SSL Certs existence
+                cert_path = Path(f"/etc/letsencrypt/live/{fake_domain}/fullchain.pem")
+                
+                if not cert_path.exists() and "nip.io" not in fake_domain:
+                     print(f"[+] Attempting to obtain SSL certs for {fake_domain}...", flush=True)
+                     # Attempt to run Certbot automatically
+                     # We use --standalone because nothing is running on port 80 yet (we haven't started nginx/evilginx)
+                     subprocess.run(
+                         ["certbot", "certonly", "--standalone", "--non-interactive", "--agree-tos", "-m", "admin@"+fake_domain, "-d", fake_domain, "-d", f"www.{fake_domain}"],
+                         check=False
+                     )
+                     # Re-check
+                     if cert_path.exists():
+                         print(f"[+] SUCCESS: SSL Certificates obtained for {fake_domain}!", flush=True)
+
+                if cert_path.exists():
+                     autocert = "on"
+                     print(f"[+] SSL Certificates found for {fake_domain}.", flush=True)
+                else:
+                     print(f"[!] WARNING: No SSL certificates found for {fake_domain}.", flush=True)
+                     if "nip.io" in fake_domain:
+                         print(
+                             f"\n{'='*60}\n"
+                             f"⚠️  SSL TRUST NOTICE (nip.io) ⚠️\n"
+                             f"You are using an IP-based wildcard domain ({fake_domain}).\n"
+                             f"Browsers will show 'NET::ERR_CERT_AUTHORITY_INVALID' or 'Privacy Error'.\n"
+                             f"This CANNOT be bypassed automatically without a real domain.\n\n"
+                             f"✅ SOLUTION: Connect your .com domain following DEPLOYMENT_GUIDE.md\n"
+                             f"{'='*60}\n",
+                             flush=True
+                         )
+            except: pass
+            
             http_p = "8080" # Nginx will proxy from 80/443 to 8080
             https_p = "8081"
-            autocert = "off" # Nginx/Certbot handles SSL
             self._free_port(8080)
         else:
             # Fallback to Local Mode if no domain/VPS provided
