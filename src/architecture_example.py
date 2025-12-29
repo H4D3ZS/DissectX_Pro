@@ -9,7 +9,7 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.architecture import (
+from src.domain.analysis.architecture import (
     Architecture,
     X86Architecture,
     ARMArchitecture,

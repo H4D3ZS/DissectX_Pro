@@ -1,0 +1,15 @@
+Source: dissectx
+Section: net
+Priority: optional
+Maintainer: DissectX Team <dev@dissectx.io>
+Build-Depends: debhelper-compat (= 13), python3-all, python3-setuptools, nodejs, npm
+Standards-Version: 4.5.1
+Homepage: https://github.com/H4D3ZS/DissectX
+
+Package: dissectx
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends}, python3-flask, python3-flask-socketio, python3-requests, python3-dotenv, python3-flask-cors, nmap, nuclei, sqlmap, nikto
+Description: Industrial-grade security assessment and phishing framework.
+ DissectX is a comprehensive framework for binary analysis, network scanning,
+ and advanced social engineering (phishing/vishing). It features AI-driven
+ automation, mobile app analysis, and real-time session interception.

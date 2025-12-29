@@ -1,0 +1,27 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    configure)
+        # Set permissions for reports and scans
+        mkdir -p /usr/share/dissectx/src/web/client/public/reports
+        chmod -R 777 /usr/share/dissectx/src/web/client/public/reports
+        
+        # Reload systemd
+        systemctl daemon-reload || true
+        
+        echo "DissectX installed successfully."
+        echo "To start the web UI: sudo systemctl start dissectx"
+        echo "Access at: http://localhost:5001"
+    ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+    ;;
+
+    *)
+        echo "postinst called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0

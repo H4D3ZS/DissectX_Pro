@@ -1,4 +1,3 @@
 """Web UI module for DissectX"""
-from .server import WebUIServer
-
-__all__ = ['WebUIServer']
+# Contents removed to prevent circular imports. 
+# Import specific components from their respective modules (e.g., src.web.server).
