@@ -1161,6 +1161,23 @@ def main():
 
     args = parser.parse_args()
 
+    # Load Config from ~/.dissectx/config.json
+    config_path = Path.home() / ".dissectx" / "config.json"
+    custom_domain = args.domain
+    is_vps = args.vps
+    
+    if config_path.exists():
+        try:
+            import json
+            with open(config_path, 'r') as f:
+                cfg = json.load(f)
+                if cfg.get("custom_domain"):
+                    custom_domain = cfg.get("custom_domain")
+                    is_vps = True # Implicitly enable VPS mode if custom domain is set in config
+                    print(f"[*] 🔧 Loaded Custom Domain from Config: {custom_domain}", flush=True)
+        except Exception as e:
+            print(f"[!] Failed to load config: {e}", flush=True)
+
     orchestrator = SpidermanOrchestrator(
         telegram_token=args.telegram_token or os.getenv("TELEGRAM_TOKEN"),
         chat_id=args.chat_id or os.getenv("TELEGRAM_CHAT_ID")
@@ -1188,8 +1205,8 @@ def main():
         if args.target:
             orchestrator.auto_phish(
                 target_url=args.target,
-                custom_domain=args.domain,
-                is_vps=args.vps,
+                custom_domain=custom_domain,
+                is_vps=is_vps,
                 is_local=args.local,
                 clone=args.clone
             )
