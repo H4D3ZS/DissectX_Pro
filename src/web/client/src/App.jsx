@@ -53,8 +53,8 @@ const AppContent = () => {
   return (
     <Switch>
       <Route path="/login" component={Login} />
-      {/* Catch-all for protected routes */}
-      <Route path="/:rest*">
+      {/* Catch-all for ANY other route (including root /) */}
+      <Route>
         {token ? <AuthenticatedLayout /> : <Login />}
       </Route>
     </Switch>
