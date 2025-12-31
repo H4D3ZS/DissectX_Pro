@@ -105,6 +105,13 @@ echo -e "${BLUE}[*] Upgrading pip...${NC}"
 echo -e "${BLUE}[*] Installing requirements (robust mode)...${NC}"
 # Use --ignore-installed to handle potential system package conflicts safely within venv
 ./venv/bin/pip install -r requirements.txt --ignore-installed
+# Force install PyJWT to prevent "ModuleNotFoundError: No module named 'jwt'" regression
+echo -e "${BLUE}[*] Verifying PyJWT installation...${NC}"
+./venv/bin/pip install "PyJWT>=2.8.0"
+if ! ./venv/bin/python3 -c "import jwt; print('PyJWT verified!')" 2>/dev/null; then
+    echo -e "${RED}[!] Critical Failure: PyJWT not found even after installation.${NC}"
+    exit 1
+fi
 
 # Ensure pm2 is installed globally
 if ! command -v pm2 &> /dev/null; then

@@ -16,22 +16,9 @@ import Login from './pages/Login';
 import socket from './utils/socket';
 import './App.css';
 
-const PrivateRoute = ({ component: Component, ...rest }) => {
-  const token = localStorage.getItem('dx_token');
-  if (!token) {
-    // Redirect to login if not authenticated
-    return <Login />; // Or standard redirect logic
-  }
-  return <Component />;
-};
-
-const AppContent = () => {
+const AuthenticatedLayout = () => {
   const [location] = useLocation();
   const { logs, clearLogs } = useLogs();
-
-  if (location === '/login') {
-    return <Login />;
-  }
 
   // Hide LiveLog on specific pages
   const isHiddenPage = ['/', '/settings', '/reports'].includes(location);
@@ -42,22 +29,35 @@ const AppContent = () => {
       <Sidebar />
       <main className={`main-content ${isFullScreenPage ? 'full-screen-main' : ''}`}>
         <Switch>
-          <Route path="/login" component={Login} />
-          <Route path="/" component={() => <PrivateRoute component={Dashboard} />} />
-          <Route path="/pentest" component={() => <PrivateRoute component={Pentest} />} />
-          <Route path="/phisher" component={() => <PrivateRoute component={Phisher} />} />
-          <Route path="/network" component={() => <PrivateRoute component={NetworkGraph} />} />
-          <Route path="/decompiler" component={() => <PrivateRoute component={Decompiler} />} />
-          <Route path="/debugger" component={() => <PrivateRoute component={Debugger} />} />
-          <Route path="/mobile-rev" component={() => <PrivateRoute component={MobileRev} />} />
-          <Route path="/settings" component={() => <PrivateRoute component={Settings} />} />
-          <Route path="/reports" component={() => <PrivateRoute component={Reports} />} />
+          <Route path="/" component={Dashboard} />
+          <Route path="/pentest" component={Pentest} />
+          <Route path="/phisher" component={Phisher} />
+          <Route path="/network" component={NetworkGraph} />
+          <Route path="/decompiler" component={Decompiler} />
+          <Route path="/debugger" component={Debugger} />
+          <Route path="/mobile-rev" component={MobileRev} />
+          <Route path="/settings" component={Settings} />
+          <Route path="/reports" component={Reports} />
         </Switch>
       </main>
       {!isHiddenPage && (
         <LiveLog logs={logs} onClear={clearLogs} />
       )}
     </div>
+  );
+};
+
+const AppContent = () => {
+  const token = localStorage.getItem('dx_token');
+
+  return (
+    <Switch>
+      <Route path="/login" component={Login} />
+      {/* Catch-all for protected routes */}
+      <Route path="/:rest*">
+        {token ? <AuthenticatedLayout /> : <Login />}
+      </Route>
+    </Switch>
   );
 };
 
