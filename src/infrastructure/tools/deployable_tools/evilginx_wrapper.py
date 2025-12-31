@@ -531,7 +531,7 @@ WantedBy=multi-user.target
             if not enable_path.exists():
                 subprocess.run(f"ln -s {conf_path} {enable_path}", shell=True, check=True)
             
-            subprocess.run("nginx -t && systemctl reload nginx", shell=True, check=True)
+            subprocess.run("nginx -t && systemctl restart nginx", shell=True, check=True)
             print("[+] Nginx configured successfully.", flush=True)
         except Exception as e:
             print(f"[-] Nginx Setup Error: {e}", flush=True)
