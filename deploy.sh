@@ -61,6 +61,11 @@ fi
 apt-get install -y $PACKAGES
 
 # 4. Build Phishing Engine (Evilginx)
+# Ensure port 80/443 are free for the Phishing Engine / Certbot Standalone
+echo -e "${YELLOW}[!] Stopping Nginx to free ports 80/443...${NC}"
+systemctl stop nginx 2>/dev/null || true
+systemctl disable nginx 2>/dev/null || true
+
 echo -e "${BLUE}[*] Building Evilginx Phishing Core...${NC}"
 if [ -d "evilginx2" ]; then
     cd evilginx2
