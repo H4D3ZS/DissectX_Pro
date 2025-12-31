@@ -25,7 +25,8 @@ const Login = () => {
             if (res.ok) {
                 localStorage.setItem('dx_token', data.token);
                 localStorage.setItem('dx_user', data.user);
-                setLocation('/');
+                // Force hard reload to update App state immediately
+                window.location.href = '/';
             } else {
                 setError(data.error || 'Access Denied');
                 setIsLoading(false);
