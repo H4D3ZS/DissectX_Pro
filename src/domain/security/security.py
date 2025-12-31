@@ -63,30 +63,86 @@ class MedusaGuard:
     
     def __init__(self):
         self.blocking_ips: Set[str] = set()
-        self.user_agents_blacklist = ['Googlebot', 'Bingbot', 'YandexBot', 'Baiduspider', 'curl', 'wget']
+        self.isp_cache: Dict[str, str] = {}
+        self.user_agents_blacklist = ['Googlebot', 'Bingbot', 'YandexBot', 'Baiduspider', 'curl', 'wget', 'python-requests', 'headless']
+        self.ai_bots = [
+            'GPTBot', 'Google-Extended', 'ClaudeBot', 'CCBot', 'Amazonbot', 
+            'Bytespider', 'PerplexityBot', 'FacebookBot', 'Diffbot'
+        ]
+        self.blocked_isps = ['Amazon', 'Google', 'Microsoft', 'Azure', 'DigitalOcean', 'Oracle', 'Alibaba', 'Tencent']
 
-    def check(self, ip: Optional[str] = None, ua: Optional[str] = None) -> bool:
+    def check_isp(self, ip: str) -> bool:
+        """Verifies if the IP belongs to a blocked ISP (Datacenters)."""
+        if ip in self.isp_cache:
+            isp = self.isp_cache[ip]
+        else:
+            try:
+                resp = requests.get(f"http://ip-api.com/json/{ip}?fields=isp", timeout=3)
+                if resp.status_code == 200:
+                    isp = resp.json().get('isp', 'Unknown')
+                    self.isp_cache[ip] = isp
+                else:
+                    return True # Fail open to avoid blocking legit users on API error
+            except:
+                return True
+
+        for blocked in self.blocked_isps:
+            if blocked.lower() in isp.lower():
+                logging.warning(f"Medusa: Blocking Datacenter ISP ({isp}) from {ip}")
+                return False
+        return True
+
+    def check_geo(self, ip: str, target_country: str = None) -> bool:
+        """Verifies if the IP is within the target country."""
+        if not target_country: return True # Geo-fencing disabled
+        
+        try:
+            resp = requests.get(f"http://ip-api.com/json/{ip}?fields=countryCode", timeout=3)
+            if resp.status_code == 200:
+                country = resp.json().get('countryCode', 'XX')
+                if country.upper() != target_country.upper():
+                    logging.warning(f"Medusa: Blocking Geo ({country}) from {ip}")
+                    return False
+            return True
+        except:
+            return True # Fail open
+
+    def check(self, ip: Optional[str] = None, ua: Optional[str] = None, target_country: str = None) -> bool:
         """
         Determines if a visitor is a legitimate target or a bot/scanner.
-        
-        Args:
-            ip: The visitor's IP address.
-            ua: The visitor's User-Agent.
-            
-        Returns:
-            True if the visitor is a legitimate victim, False if it's a bot.
+        Orchestrates UA, ISP, and Geo checks.
         """
         target_ip = ip or request.remote_addr
         target_ua = ua or request.headers.get('User-Agent', '')
         
+        # 1. Internal Blacklist
         if target_ip in self.blocking_ips:
             return False
             
+        # 2. AI Crawler Analysis (Project SILENCER)
+        # Check this early to avoid expensive API calls for known bots
+        for ai in self.ai_bots:
+             if ai.lower() in target_ua.lower():
+                 logging.warning(f"Medusa SILENCER: Blocking AI Crawler {ai} from {target_ip}")
+                 self.blocking_ips.add(target_ip)
+                 return False
+
+        # 3. Standard User-Agent Analysis
         for bot in self.user_agents_blacklist:
             if bot.lower() in target_ua.lower():
                 logging.warning(f"Medusa: Blocking Bot/Scanner from {target_ip} ({target_ua})")
                 self.blocking_ips.add(target_ip)
                 return False
+
+        # 3. ISP / Datacenter Analysis (Project AEGIS)
+        if not self.check_isp(target_ip):
+            self.blocking_ips.add(target_ip)
+            return False
+            
+        # 4. Geo-Fencing (Project AEGIS)
+        if target_country and not self.check_geo(target_ip, target_country):
+            self.blocking_ips.add(target_ip)
+            return False
                 
         # Legitimate victim criteria
         if "mozilla" in target_ua.lower() or "applewebkit" in target_ua.lower():

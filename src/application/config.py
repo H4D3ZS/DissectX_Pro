@@ -54,7 +54,13 @@ class ConfigService:
             "socks5_proxy": "",
             "scans_dir": os.getenv("SCANS_DIR", "scans"),
             "proxy_url": os.getenv("PROXY_URL", ""),
-            "tunnel_enabled": False
+            "tunnel_enabled": False,
+            "performance_debug_mode": False,
+            "apex_turbo_enabled": True,
+            "telegram_bot_token": "",
+            "telegram_chat_id": "",
+            "target_country": "", 
+            "blocked_isps": []
         }
         
         self.load()
@@ -141,7 +147,11 @@ class ConfigService:
                 "custom_domain": "",
                 "socks5_proxy": "",
                 "scans_dir": os.getenv("SCANS_DIR", "scans"),
-                "proxy_url": os.getenv("PROXY_URL", "")
+                "proxy_url": os.getenv("PROXY_URL", ""),
+                "telegram_bot_token": "",
+                "telegram_chat_id": "",
+                "target_country": "", 
+                "blocked_isps": []
             }
             logging.info("[*] ConfigService: Settings reset to defaults.")
             return True

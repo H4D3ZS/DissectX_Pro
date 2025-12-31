@@ -174,7 +174,7 @@ function Phisher() {
                             onSelectTemplate={handleSelectTemplate}
                         />
 
-                        <div style={{ height: '500px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px', marginTop: '40px' }}>
+                        <div style={{ minHeight: '700px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px', marginTop: '40px' }}>
                             <div className="cyber-terminal-v2" style={{ display: 'flex', flexDirection: 'column' }}>
                                 <div style={{ padding: '8px 15px', background: '#111', borderBottom: '1px solid #222', fontSize: '0.7rem', color: '#666' }}>
                                     [*] LOGS - DISSECTX_CORE_V2.0

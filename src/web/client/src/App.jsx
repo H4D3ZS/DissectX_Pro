@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useLogs } from './context/LogContext';
-import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { Route, Switch, useLocation } from 'wouter';
 import Sidebar from './components/Sidebar';
 import LiveLog from './components/LiveLog';
 import Dashboard from './pages/Dashboard';
@@ -12,34 +12,47 @@ import Debugger from './pages/Debugger';
 import Settings from './pages/Settings';
 import MobileRev from './pages/MobileRev';
 import Reports from './pages/Reports';
+import Login from './pages/Login';
 import socket from './utils/socket';
 import './App.css';
 
+const PrivateRoute = ({ component: Component, ...rest }) => {
+  const token = localStorage.getItem('dx_token');
+  if (!token) {
+    // Redirect to login if not authenticated
+    return <Login />; // Or standard redirect logic
+  }
+  return <Component />;
+};
+
 const AppContent = () => {
-  const location = useLocation();
+  const [location] = useLocation();
   const { logs, clearLogs } = useLogs();
 
-  // Hide LiveLog on Dashboard, Settings, and Reports pages - but keep it mounted!
-  const isHiddenPage = ['/', '/settings', '/reports'].includes(location.pathname);
+  if (location === '/login') {
+    return <Login />;
+  }
 
-  // Detect full-screen modes (no padding, edge-to-edge)
-  const isFullScreenPage = ['/phisher'].includes(location.pathname);
+  // Hide LiveLog on specific pages
+  const isHiddenPage = ['/', '/settings', '/reports'].includes(location);
+  const isFullScreenPage = ['/phisher'].includes(location);
 
   return (
     <div className="app-container">
       <Sidebar />
       <main className={`main-content ${isFullScreenPage ? 'full-screen-main' : ''}`}>
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/pentest" element={<Pentest />} />
-          <Route path="/phisher" element={<Phisher />} />
-          <Route path="/network" element={<NetworkGraph />} />
-          <Route path="/decompiler" element={<Decompiler />} />
-          <Route path="/debugger" element={<Debugger />} />
-          <Route path="/mobile-rev" element={<MobileRev />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/reports" element={<Reports />} />
-        </Routes>
+        <Switch>
+          <Route path="/login" component={Login} />
+          <Route path="/" component={() => <PrivateRoute component={Dashboard} />} />
+          <Route path="/pentest" component={() => <PrivateRoute component={Pentest} />} />
+          <Route path="/phisher" component={() => <PrivateRoute component={Phisher} />} />
+          <Route path="/network" component={() => <PrivateRoute component={NetworkGraph} />} />
+          <Route path="/decompiler" component={() => <PrivateRoute component={Decompiler} />} />
+          <Route path="/debugger" component={() => <PrivateRoute component={Debugger} />} />
+          <Route path="/mobile-rev" component={() => <PrivateRoute component={MobileRev} />} />
+          <Route path="/settings" component={() => <PrivateRoute component={Settings} />} />
+          <Route path="/reports" component={() => <PrivateRoute component={Reports} />} />
+        </Switch>
       </main>
       {!isHiddenPage && (
         <LiveLog logs={logs} onClear={clearLogs} />
@@ -50,9 +63,7 @@ const AppContent = () => {
 
 function App() {
   return (
-    <Router>
-      <AppContent />
-    </Router>
+    <AppContent /> // Wouter context is implicit or handled at root
   );
 }
 

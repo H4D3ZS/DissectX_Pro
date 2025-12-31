@@ -1,5 +1,14 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, useRoute } from 'wouter';
+
+const ActiveLink = (props) => {
+    const [isActive] = useRoute(props.to);
+    return (
+        <Link {...props} className={isActive ? "nav-item active" : "nav-item"}>
+            {props.children}
+        </Link>
+    );
+};
 
 function Sidebar() {
     return (
@@ -8,34 +17,34 @@ function Sidebar() {
                 <h1><i className="fas fa-microchip"></i> DissectX</h1>
             </div>
             <nav className="nav-menu">
-                <NavLink to="/" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                <ActiveLink to="/">
                     <i className="fas fa-tachometer-alt"></i> Dashboard
-                </NavLink>
-                <NavLink to="/pentest" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                </ActiveLink>
+                <ActiveLink to="/pentest">
                     <i className="fas fa-shield-alt"></i> Vulnerability Assessment
-                </NavLink>
-                <NavLink to="/phisher" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                </ActiveLink>
+                <ActiveLink to="/phisher">
                     <i className="fas fa-fish"></i> Phisher
-                </NavLink>
-                <NavLink to="/network" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                </ActiveLink>
+                <ActiveLink to="/network">
                     <i className="fas fa-network-wired"></i> Infrastructure Graph
-                </NavLink>
-                <NavLink to="/decompiler" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                </ActiveLink>
+                <ActiveLink to="/decompiler">
                     <i className="fas fa-code"></i> Reverse Engineering
-                </NavLink>
-                <NavLink to="/debugger" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                </ActiveLink>
+                <ActiveLink to="/debugger">
                     <i className="fas fa-bug"></i> Dynamic Analysis
-                </NavLink>
-                <NavLink to="/reports" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                </ActiveLink>
+                <ActiveLink to="/reports">
                     <i className="fas fa-file-contract"></i> Security Audit Reports
-                </NavLink>
+                </ActiveLink>
                 <div className="nav-divider"></div>
-                <NavLink to="/mobile-rev" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                <ActiveLink to="/mobile-rev">
                     <i className="fas fa-mobile-alt"></i> Mobile Security Research
-                </NavLink>
-                <NavLink to="/settings" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                </ActiveLink>
+                <ActiveLink to="/settings">
                     <i className="fas fa-cog"></i> Configuration
-                </NavLink>
+                </ActiveLink>
             </nav>
             <div className="sidebar-footer">
                 <div className="status-indicator online">

@@ -59,3 +59,41 @@ class AnalysisEngine:
     def analyze_patterns(self, instructions: List[Instruction]) -> List[CodeBlock]:
         """Identifies high-level code constructs from instructions"""
         return self.pattern_analyzer.analyze(instructions)
+
+    def calculate_victim_score(self, fingerprint: Dict[str, Any]) -> int:
+        """
+        Project VICTIM_SCORE: Algorithmic assessment of target value.
+        Returns a score from 0 to 100 based on device characteristics.
+        """
+        score = 50 # Base score
+        
+        # 1. Operating System (30%)
+        # iOS/macOS targets are often higher value (C-Level execs)
+        ua = fingerprint.get("ua", "").lower()
+        if "iphone" in ua or "ipad" in ua: score += 30
+        elif "mac os" in ua: score += 25
+        elif "windows" in ua: score += 20
+        elif "android" in ua: score += 10
+        elif "linux" in ua and "android" not in ua: score -= 30 # Likely researcher/bot
+        
+        # 2. Hardware Concurrency (Perf) (20%)
+        cores = fingerprint.get("hardwareConcurrency", 4)
+        if cores >= 8: score += 15
+        elif cores < 4: score -= 10 # Old phone or weak VM
+
+        # 3. Device Memory (20%)
+        # RAM is a strong indicator of device tier
+        ram = fingerprint.get("deviceMemory", 4)
+        if ram >= 8: score += 15
+        elif ram < 4: score -= 10
+        
+        # 4. GPU Renderer (Critical for VM detection) (30%)
+        # If we see "SwiftShader" or "LLVM Pipe", it's 99% a headless Chrome/server
+        renderer = fingerprint.get("renderer", "").lower()
+        if "nvidia" in renderer or "apple" in renderer or "adreno" in renderer or "mali" in renderer:
+            score += 20
+        elif "swiftshader" in renderer or "llvm" in renderer or "vmware" in renderer:
+            score -= 50 # KILL SCORE - It's a VM
+            
+        # Cap limits
+        return max(0, min(100, score))

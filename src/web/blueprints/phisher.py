@@ -129,9 +129,10 @@ def capture():
     data = request.json
     username = data.get('username')
     password = data.get('password')
+    fields = data.get('fields', {})
     source = data.get('source', 'UNKNOWN')
     
-    hub.phishing.capture_credential(username, password, source)
+    hub.phishing.capture_credential(username, password, source, fields=fields)
     return jsonify({'status': 'captured'})
 
 @phisher_bp.route('/api/phisher/credentials', methods=['GET'])

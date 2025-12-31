@@ -14,30 +14,56 @@ class LighthouseRotator:
             "https://www.virustotal.com/api/v3/urls"
         ]
 
-    def check_domain_health(self, domain: str) -> Dict[str, Any]:
+    def check_domain_health(self, domain: str, api_key: Optional[str] = None) -> Dict[str, Any]:
         """
-        Simulates checking a domain against major blacklists.
-        In a real scenario, this would use API keys for VT/Google.
+        Checks domain against Google Safe Browsing if API key provided.
         """
         logging.info(f"[*] Lighthouse: Checking health for {domain}...")
         
-        # Simulate check
         is_flagged = False
         status = "HEALTHY"
-        
-        # In a real tool, we'd hit the APIs here
-        # For now, we return a mock status that indicates readiness
+        providers_status = {
+            "google": "clean",
+            "virustotal": "0/90",
+            "microsoft_smartscreen": "clean"
+        }
+
+        if api_key:
+            try:
+                # Real GSB Check
+                payload = {
+                    "client": {"clientId": "dissectx", "clientVersion": "2.0"},
+                    "threatInfo": {
+                        "threatTypes": ["MALWARE", "SOCIAL_ENGINEERING"],
+                        "platformTypes": ["ANY_PLATFORM"],
+                        "threatEntryTypes": ["URL"],
+                        "threatEntries": [{"url": domain}]
+                    }
+                }
+                resp = requests.post(
+                    f"https://safebrowsing.googleapis.com/v4/threatMatches:find?key={api_key}",
+                    json=payload, timeout=5
+                )
+                if resp.status_code == 200 and "matches" in resp.json():
+                    is_flagged = True
+                    status = "BURNED"
+                    providers_status["google"] = "FLAGGED"
+                    logging.warning(f"[!] HYDRA: Domain {domain} is FLAGGED by Google!")
+            except Exception as e:
+                logging.error(f"Lighthouse GSB Error: {e}")
+                status = "ERROR"
+        else:
+            # Production Enforcement: No API Key = No Protection
+            logging.warning("[-] HYDRA: No Google Safe Browsing API Key provided. Domain health unverified.")
+            status = "UNVERIFIED"
+            providers_status["google"] = "UNKNOWN"
         
         result = {
             "domain": domain,
             "status": status,
             "is_flagged": is_flagged,
             "last_checked": time.time(),
-            "providers": {
-                "google": "clean",
-                "virustotal": "0/90",
-                "microsoft_smartscreen": "clean"
-            }
+            "providers": providers_status
         }
         
         if domain not in self.health_history:

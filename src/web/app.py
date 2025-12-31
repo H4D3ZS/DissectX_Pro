@@ -16,7 +16,9 @@ from src.web.blueprints.mobile import mobile_bp
 from src.web.blueprints.reports import reports_bp
 from src.web.blueprints.settings import settings_bp
 from src.web.blueprints.smishing import smishing_bp
+from src.web.blueprints.smishing import smishing_bp
 from src.web.blueprints.ragnarok import ragnarok_bp
+from src.web.blueprints.auth import auth_bp
 
 def create_app():
     base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -49,6 +51,7 @@ def create_app():
     app.register_blueprint(settings_bp)
     app.register_blueprint(smishing_bp)
     app.register_blueprint(ragnarok_bp)
+    app.register_blueprint(auth_bp)
     
     # Main React Route
     @app.route('/', defaults={'path': ''})
@@ -61,6 +64,12 @@ def create_app():
             if os.path.exists(index_path):
                 return send_file(index_path)
             return "DissectX UI not built. Run 'npm run build' in client directory.", 404
+
+    @app.after_request
+    def add_security_headers(response):
+        """Project SILENCER: Enforce Anti-AI Headers globally."""
+        response.headers['X-Robots-Tag'] = 'noai, noimageai'
+        return response
 
     # Global Error Handling
     from src.infrastructure.web.exceptions import DissectXError

@@ -28,6 +28,7 @@ from src.application.phishing import PhishingService
 from src.application.bypass import BypassService
 from src.application.overlord import OverlordService
 from src.application.apex import ApexService
+from src.domain.security.auth import AuthService
 
 # Application Layer Imports
 from src.application.reports import CampaignReporter
@@ -74,6 +75,7 @@ class EngineHub:
         self.apex = None
         self.ragnarok = None
         self.android_exploit = None
+        self.auth = None
         
         if app is not None:
             self.init_app(app)
@@ -101,7 +103,13 @@ class EngineHub:
         self.valkyrie = ValkyrieEngine()
         self.chameleon = ChameleonEngine()
         self.instrumenter = LureInstrumenter()
-        self.phishing = PhishingService(self.cerberus, self.hydra, self.zeus, self.instrumenter)
+        
+        # Analysis Layer (Moved up for dependency injection)
+        from src.domain.analysis.engine import AnalysisEngine
+        self.analysis = AnalysisEngine()
+
+        self.phishing = PhishingService(self.cerberus, self.hydra, self.zeus, self.instrumenter, self.analysis)
+        self.phishing.restore_state(self.config)
         self.phantom = PhantomEngine()
         self.titan = TitanEngine()
         self.bitb = BitBEngine()
@@ -117,6 +125,7 @@ class EngineHub:
         self.ragnarok = RagnarokEngine()
         self.android_exploit = AndroidExploitEngine()
         self.smishing = SmishingEngine(self.config.all_settings)
+        self.auth = AuthService(self.config)
         
         # Paths - Blueprints are in src/web/blueprints, hub is in src/application
         # base_dir should be project root
@@ -127,8 +136,8 @@ class EngineHub:
         self.tool_executor = ToolExecutor()
         self.pentest = PentestService(self.tool_executor, socketio, self.config.scans_dir)
         # Analysis Layer
-        from src.domain.analysis.engine import AnalysisEngine
-        self.analysis = AnalysisEngine()
+        self.tool_executor = ToolExecutor()
+        self.pentest = PentestService(self.tool_executor, socketio, self.config.scans_dir)
         
         self.initialized = True
         logging.info("[*] EngineHub: All security engines initialized via extension.")

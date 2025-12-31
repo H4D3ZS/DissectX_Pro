@@ -143,6 +143,26 @@ function ControlPanel({ show, onClose, config, onSave }) {
                 <SectionHeader id="ragnarok" label="RAGNAROK" icon="fa-bolt" />
             </div>
 
+            {/* DEBUG KILL-SWITCH (Prominent) */}
+            <div style={{ padding: '15px 25px', background: 'rgba(255, 187, 46, 0.05)', borderBottom: '1px solid #222' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+                    <TacticalToggle
+                        label="⚡ DEBUG_MODE"
+                        value={localConfig.performance_debug_mode}
+                        keyName="performance_debug_mode"
+                        color="#ffbd2e"
+                        description="Bypass security."
+                    />
+                    <TacticalToggle
+                        label="🚀 APEX_TURBO"
+                        value={localConfig.apex_turbo_enabled}
+                        keyName="apex_turbo_enabled"
+                        color="#00ff9d"
+                        description="Flash Instant Mode."
+                    />
+                </div>
+            </div>
+
             {/* PANEL BODY */}
             <div style={{ flex: 1, overflowY: 'auto', padding: '20px 25px' }} className="custom-scrollbar">
                 {activeSection === 'infrastructure' && (

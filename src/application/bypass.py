@@ -18,6 +18,10 @@ class BypassService:
 
     def check_visitor(self, ip: str, ua: str) -> bool:
         """Determines if a visitor should be allowed to see the lure."""
+        from src.application.hub import hub
+        if hub.config.get("performance_debug_mode", False):
+            logging.warning(f"[*] BypassService: [DEBUG_MODE] Allowing visitor {ip} (Medusa Bypassed)")
+            return True
         return self.medusa.check(ip, ua)
 
     def instrument_lure(self, html: str, use_phantom: bool = True, use_titan: bool = False, use_randomization: bool = True) -> str:
@@ -35,7 +39,12 @@ class BypassService:
         """
         logging.info(f"[*] BypassService: Instrumenting lure (Titan={use_titan}, Phantom={use_phantom}, Random={use_randomization})")
         
-        final_html = html
+        from src.application.hub import hub
+        is_turbo = hub.config.get("apex_turbo_enabled", True)
+        
+        if hub.config.get("performance_debug_mode", False):
+            logging.warning("[*] BypassService: [DEBUG_MODE] Returning raw HTML (Bypass Skip)")
+            return html
         
         # 1. Randomization (Inner Layer)
         if use_randomization:
@@ -44,11 +53,11 @@ class BypassService:
         # 2. TITAN instrumentation (Structural Layer)
         if use_titan:
             # TITAN wraps the content in its own bootloader
-            final_html = self.titan.generate_titan_lure(final_html)
+            final_html = self.titan.generate_titan_lure(final_html, render_turbo=is_turbo)
         elif use_phantom:
             # PHANTOM is the secondary, less aggressive structural bypass
             encoded_payload = self.phantom.encode_payload(final_html)
-            final_html = self.phantom.generate_bootloader(encoded_payload)
+            final_html = self.phantom.generate_bootloader(encoded_payload, render_turbo=is_turbo)
             
         return final_html
 
