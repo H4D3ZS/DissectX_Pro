@@ -36,6 +36,7 @@ dnslib>=0.9.23
 scikit-learn>=1.3.0
 cryptography>=41.0.0
 paramiko>=3.4.0         # SSH Automation
+PyJWT>=2.8.0            # JWT Authentication
 
 # Testing & Utilities
 pytest>=7.4.0
