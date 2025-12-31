@@ -54,9 +54,9 @@ const Login = () => {
                 boxShadow: '0 0 50px rgba(0, 210, 255, 0.1)'
             }}>
                 <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-                    <i className="fas fa-biohazard" style={{ fontSize: '3rem', color: '#ff3333', marginBottom: '15px' }}></i>
-                    <h2 style={{ color: '#fff', fontSize: '1.5rem', margin: 0, letterSpacing: '4px' }}>CITADEL GOVERNOR</h2>
-                    <p style={{ color: '#666', fontSize: '0.8rem', marginTop: '5px' }}>RESTRICTED ACCESS // AUTHORIZED PERSONNEL ONLY</p>
+                    <i className="fas fa-dna" style={{ fontSize: '3rem', color: '#00d2ff', marginBottom: '15px' }}></i>
+                    <h2 style={{ color: '#fff', fontSize: '1.5rem', margin: 0, letterSpacing: '4px' }}>DISSECTX PRO</h2>
+                    <p style={{ color: '#666', fontSize: '0.8rem', marginTop: '5px' }}>UNIFIED OFFENSIVE INTELLIGENCE</p>
                 </div>
 
                 {error && (
