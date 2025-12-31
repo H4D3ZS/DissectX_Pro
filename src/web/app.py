@@ -57,6 +57,15 @@ def create_app():
     @app.route('/', defaults={'path': ''})
     @app.route('/<path:path>')
     def serve(path):
+        # HYDRA MULTI-HEAD: Check for Subdomain Campaigns
+        from flask import request
+        host_lure = hub.phishing.get_campaign_for_subdomain(request.host)
+        if host_lure:
+            # Serve the specific lure file from public/lures
+            # host_lure is relative like "/lures/bdo.html"
+            lure_file = host_lure.lstrip('/')
+            return send_from_directory(app.static_dir, lure_file)
+
         if path != "" and os.path.exists(os.path.join(app.static_dir, path)):
             return send_from_directory(app.static_dir, path)
         else:

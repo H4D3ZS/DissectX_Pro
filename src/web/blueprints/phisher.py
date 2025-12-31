@@ -65,9 +65,11 @@ def import_lure():
     
     try:
         content = file.read().decode('utf-8', errors='ignore')
+        filename = file.filename
+        subdomain = request.form.get("subdomain") # HYDRA MULTI-HEAD
         
         # Delegate to Application Service (DDD Compliance)
-        lure_url = hub.phishing.deploy_custom_lure(content, hub.bypass)
+        lure_url = hub.phishing.deploy_custom_lure(content, hub.bypass, filename=filename, subdomain=subdomain)
         
         return jsonify({'status': 'success', 'lure_url': lure_url})
     except Exception as e:
