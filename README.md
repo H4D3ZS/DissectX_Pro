@@ -1,98 +1,81 @@
-# 🔍 DissectX - Advanced Security Operations Framework
+# 🦅 DissectPhisher - Next-Gen Adversarial Simulation Platform
 
 > **⚠️ LEGAL DISCLAIMER & SAFETY WARNING ⚠️**
 >
-> **DissectX is a professional security assessment framework designed SOLELY for authorized educational and defensive research purposes.**
+> **DissectPhisher is a professional security assessment framework designed SOLELY for authorized educational and defensive research purposes.**
 >
-> 1.  **Authorization Required**: You must have explicit, written consent from the owner of any system, network, or application you target with this software.
-> 2.  **No Malicious Use**: Usage of this tool for attacking targets without prior mutual consent is **illegal**. It is the end user's responsibility to obey all applicable local, state, and federal laws.
-> 3.  **Liability**: The developers of DissectX assume **no liability** and are not responsible for any misuse or damage caused by this program. This is a "White Hat" tool intended to help organizations identify and fix vulnerabilities before malicious actors exploit them.
+> 1.  **Authorization Required**: You must have explicit, written consent from the owner of any system, network, or application you target.
+> 2.  **No Malicious Use**: Usage of this tool for attacking targets without prior mutual consent is **illegal**.
+> 3.  **Liability**: The developers assume **no liability** for misuse. This is a "White Hat" tool intended to help organizations identify and fix vulnerabilities.
 >
-> **By downloading, installing, or using this software, you agree to use it responsibly and lawfully.**
+> **By using this software, you agree to these terms.**
 
 ---
 
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Python](https://img.shields.io/badge/python-3.8+-blue.svg)
-![Status](https://img.shields.io/badge/status-active-success.svg)
+![Rust](https://img.shields.io/badge/Rust-Blazingly_Fast-orange.svg?logo=rust)
+![Tauri](https://img.shields.io/badge/Tauri-Desktop-blue.svg?logo=tauri)
+![React](https://img.shields.io/badge/React-Admin-cyan.svg?logo=react)
 
 ## 🎯 Overview
 
-**DissectX** has evolved from a pure binary analysis tool into a comprehensive **Red Teaming & Security Operations Framework**. It unifies advanced Reverse Engineering capabilities with modern Social Engineering simulations, providing a "Single Pane of Glass" for security researchers and penetration testers.
+**DissectPhisher** (formerly DissectX) is a high-performance, Rust-based **Advanced Phishing & Red Teaming Framework**. It represents a significant evolution in adversarial simulation, moving away from legacy Python wrappers to a native, highly concurrent **Rust Core** paired with a modern **React/Tauri** dashboard.
 
-Whether you are dissecting malware, analyzing unknown binaries, or simulating complex phishing campaigns to test organizational resilience, DissectX provides the professional tooling required.
-
----
-
-## 🚀 Key Modules & Capabilities
-
-### 1. 🕷️ Project Phisher (Social Engineering)
-Automated orchestration of high-fidelity phishing simulations to test human detection capabilities.
-*   **Evilginx Integration**: Seamlessly deploying "Phishlets" for session token auditing (MFA bypass verification).
-*   **Ghost Rider**: Automated screenshot capture of compromised sessions for rapid impact demonstration.
-*   **Medusa Lure Engine**: Smart redirection and cloaking to simulate sophisticated threat actor infrastructure.
-*   **Valkyrie Voice**: Text-to-Speech synthesis for simulating Vishing (Voice Phishing) scenarios.
-
-### 2. 🔍 Project Cortex (Binary Analysis)
-The core reverse engineering engine, comparable to industry standards.
-*   **Multi-Arch Support**: x86/x64, ARM/ARM64, MIPS.
-*   **Dynamic Emulation**: Powered by Unicorn Engine for safe, sandboxed code execution.
-*   **Auto-Deobfuscation**: Detects and unpacks common malware packing techniques.
-*   **ROP Gadget Finding**: Automated discovery of Return-Oriented Programming chains for exploit development research.
-
-### 3. 🛡️ Infrastructure Automation
-*   **VPS Orchestrator**: "One-click" deployment of secure C2 infrastructure using Nginx and Certbot.
-*   **Mission Control**: Real-time websocket-based dashboard for monitoring all active operations.
-*   **Tunneling Support**: Built-in support for `tunnelto`, `ngrok`, and `pinggy` for local development.
+It is designed to simulate sophisticated threat actors (APTs) to test an organization's resilience against:
+*   **AiTM (Adversary-in-the-Middle) Attacks**: Bypassing MFA using real-time proxying.
+*   **BitB (Browser-in-the-Browser)**: Simulating native popup windows.
+*   **Automated Evasion**: Bypassing security scanners and bot detection.
 
 ---
 
-## 📦 Deployment & Installation
+## 🚀 Key Capabilities
 
-### Option A: VPS Production Deployment (Recommended)
-We provide an automated script for Ubuntu/Debian servers that installs Nginx, Node.js, Python, and configures the environment.
+### 1. ⚡ Iron Maiden Core (Rust)
+The engine has been rewritten from scratch in Rust for maximum performance and stability.
+*   **Zero-Touch SSL**: Automatic Let's Encrypt certificates via `rustls-acme`.
+*   **High Concurrency**: Powered by `tokio` and `hyper` to handle thousands of victims.
+*   **Memory Safety**: Crash-resistant architecture suitable for long-term operations.
 
-```bash
-# From the root of the repository
-sudo ./deploy.sh
-```
-*See `DEPLOYMENT_GUIDE.md` for detailed VPS instructions.*
+### 2. 🛡️ Aegis Defense System
+Advanced cloaking to protect the infrastructure from discovery.
+*   **ASN Blocking**: Automatically drops connections from security vendors and datacenters.
+*   **Turnstile Integration**: Validates human presence before serving any content.
+*   **Phantom DOM**: JIT-compiled obfuscation to evade brand scanners.
 
-### Option B: Local Development
-1.  **Install Dependencies**:
-    ```bash
-    pip install -r requirements.txt
-    cd src/web/client && npm install
-    ```
-2.  **Build Frontend**:
-    ```bash
-    npm run build
-    ```
-3.  **Run**:
-    ```bash
-    python main.py --web
-    ```
+### 3. 🦅 Mission Control (Dashboard)
+A unified command center for Red Teaams.
+*   **Live Feed**: Real-time view of victim sessions and captured credentials.
+*   **Phishlet Studio**: Manage and deploy attack templates (YAML) instantly.
+*   **Tauri Desktop App**: Complete management via a native desktop client.
 
 ---
 
-## 🛠️ Usage Guide
+## 📦 Deployment
 
-### Starting the Web Interface
-The professional dashboard is the primary interface for DissectX.
+### Production (VPS)
+We provide a unified deployment script that builds both the Rust Core and the React Dashboard.
+
 ```bash
-python main.py --web --port 5000
-```
-Access via browser at `http://localhost:5000` (or your VPS IP).
+# 1. Clone & Enter
+git clone https://github.com/your-repo/dissectphisher.git
+cd dissectphisher
 
-### Binary Analysis (CLI)
-For quick analysis without the GUI:
-```bash
-# Analyze a binary
-python main.py target_binary.exe --full
-
-# Dynamic Emulation
-python main.py malware_sample.bin --emulate
+# 2. Deploy (Auto-Builds Everything)
+sudo ./deploy_rust.sh phishing.yourdomain.com
 ```
+
+### Local Development
+1.  **Backend**: `cargo run --release`
+2.  **Frontend**: `cd gui && npm run tauri dev`
+
+---
+
+## 🛠️ Architecture
+
+*   **Core**: Rust (`/src`)
+*   **Frontend**: React + TypeScript + Tailwind (`/gui`)
+*   **Reverse Proxy**: Hyper/Axum (Built-in)
+*   **Database**: Sled (Embedded Key-Value Store)
 
 ---
 
@@ -100,31 +83,13 @@ python main.py malware_sample.bin --emulate
 
 Contributions are welcome! Please ensure any Pull Requests related to offensive capabilities include appropriate guardrails and safety checks.
 
-1.  Fork the repository
-2.  Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3.  Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4.  Push to the branch (`git push origin feature/AmazingFeature`)
-5.  Open a Pull Request
+---
+
+##  Acknowledgments
+
+*   **Evilginx2** by Kuba Gretzky (@kgretzky) for the original concept.
+*   **DissectPhisher** extends the concept with comprehensive API automation, GUI management, and new evasion techniques.
 
 ---
 
-## � Acknowledgments & Credits
-
-### Evilginx2
-Special thanks to **Kuba Gretzky (@kgretzky)** for the original [**Evilginx2**](https://github.com/kgretzky/evilginx2) framework, which forms the core of our Phisher module.
-
-**Our Modifications:**
-1.  **Python Orchestrator**: We replaced the manual Go CLI with a Python-based wrapper (`EvilginxDriver`) that automates stdin/stdout interaction via a headless sub-process.
-2.  **Dynamic Phishlets**: Instead of static YAML files, we implemented `PhishletGenerator` to auto-adjust configuration based on user input, ensuring compatibility with modern MFA flows.
-3.  **Ghost Rider Integration**: We added a post-exploitation hook that triggers Puppeteer to screenshot the victim's session using the intercepted cookies, providing immediate visual confirmation of access.
-
----
-
-## �📄 License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
----
-
-**Made for the Security Community.**
-*Technological superiority is the best defense.*
+**Technological superiority is the best defense.**

