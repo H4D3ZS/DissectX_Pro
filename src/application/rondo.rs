@@ -5,6 +5,7 @@ use serde::{Serialize, Deserialize};
 use rand::Rng;
 use chrono;
 use base64::{Engine as _, engine::general_purpose};
+use wreq as reqwest;
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct BotEntity {

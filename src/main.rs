@@ -11,6 +11,9 @@ use std::env;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // 0. Load Environment
+    dotenv::dotenv().ok();
+
     // 1. Initialize Logging
     tracing_subscriber::fmt::init();
 
@@ -150,6 +153,9 @@ async fn main() -> anyhow::Result<()> {
 
     use crate::application::rondo::RondoService;
     let rondo_service = Arc::new(RondoService::new());
+    
+    use crate::application::mailer::MailerService;
+    let mailer_service = Arc::new(MailerService::new());
 
     let base_domain = env::var("BASE_DOMAIN").unwrap_or_else(|_| "evilginx.local".to_string());
     
@@ -179,6 +185,7 @@ async fn main() -> anyhow::Result<()> {
         harpy_service,
         medusa_service,
         rondo_service,
+        mailer_service,
         base_domain
     ));
 
@@ -267,12 +274,18 @@ async fn main() -> anyhow::Result<()> {
     let service_cli = service.clone();
     
     println!("Starting Interactive CLI...");
-    let cli = Cli::new(service_cli);
-    if let Err(e) = cli.run().await {
-        eprintln!("CLI Error: {}", e);
-    }
+    tokio::spawn(async move {
+        let cli = Cli::new(service_cli);
+        if let Err(e) = cli.run().await {
+            eprintln!("CLI Error: {}", e);
+        }
+    });
     
-    println!("Shutting down.");
+    // Wait for shutdown signal
+    match tokio::signal::ctrl_c().await {
+        Ok(()) => println!("Shutting down..."),
+        Err(err) => eprintln!("Unable to listen for shutdown signal: {}", err),
+    }
 
     Ok(())
 }

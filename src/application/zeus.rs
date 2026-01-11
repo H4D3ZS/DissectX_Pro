@@ -2,6 +2,7 @@ use anyhow::Result;
 use std::sync::{Arc, Mutex};
 use std::collections::HashMap;
 use tokio::task::JoinHandle;
+use wreq as reqwest;
 
 pub struct ZeusService {
     active_attacks: Arc<Mutex<HashMap<String, JoinHandle<()>>>>,

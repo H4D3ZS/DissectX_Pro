@@ -10,14 +10,20 @@ import Arsenal from "./pages/Arsenal";
 import Workbench from "./pages/Workbench";
 import Venom from "./pages/Venom";
 
-import Rondo from "./pages/Rondo.tsx";
+import Mailer from "./pages/Mailer";
+import Rondo from "./pages/Rondo";
+
+import { setAuthToken } from "./api"; // Add import
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState("phishlets"); // Default to Phishlets as per screenshot focus
+  const [activeTab, setActiveTab] = useState("phishlets");
 
   if (!isAuthenticated) {
-    return <Login onLogin={() => setIsAuthenticated(true)} />;
+    return <Login onLogin={(token) => {
+      setAuthToken(token);
+      setIsAuthenticated(true);
+    }} />;
   }
 
   return (
@@ -33,6 +39,7 @@ function App() {
       {activeTab === "workbench" && <Workbench />}
       {activeTab === "venom" && <Venom />}
       {activeTab === "rondo" && <Rondo />}
+      {activeTab === "mailer" && <Mailer />}
       {activeTab === "sessions" && <Sessions />}
     </Layout>
   );

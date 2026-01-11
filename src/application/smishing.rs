@@ -1,4 +1,5 @@
 use anyhow::Result;
+use wreq as reqwest;
 use reqwest::Client;
 #[cfg(unix)]
 use std::process::Command;

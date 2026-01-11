@@ -1,6 +1,7 @@
 use crate::domain::notification::{Notifier, Notification, NotificationLevel};
 use async_trait::async_trait;
 use anyhow::Result;
+use wreq as reqwest;
 use reqwest::Client;
 use serde_json::json;
 

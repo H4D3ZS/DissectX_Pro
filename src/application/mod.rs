@@ -21,3 +21,4 @@ pub mod medusa;
 pub mod config;
 pub mod rondo;
 pub mod mocks;
+pub mod mailer;

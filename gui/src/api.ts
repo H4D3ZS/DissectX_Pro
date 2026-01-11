@@ -3,12 +3,16 @@ import axios from "axios";
 // In production (served by Rust), use relative path. In dev (Tauri/Vite), use localhost:1337.
 const isProd = import.meta.env.PROD;
 export const API_URL = isProd ? "/api" : "http://localhost:1337/api";
-export const API_TOKEN = "secret"; // TODO: Manage via Login State in App.tsx
+export let API_TOKEN = ""; // Managed dynamically
+
+export const setAuthToken = (token: string) => {
+    API_TOKEN = token;
+    api.defaults.headers.common["X-API-KEY"] = token;
+};
 
 export const api = axios.create({
     baseURL: API_URL,
     headers: {
-        "X-API-KEY": API_TOKEN,
         "Content-Type": "application/json",
     },
 });

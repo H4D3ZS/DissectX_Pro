@@ -1,4 +1,7 @@
-import { LayoutDashboard, Users, Zap, Terminal, Ghost, Search, Skull } from "lucide-react";
+import { LayoutDashboard, Zap, Shield, Terminal, Settings, LogOut, Skull, Users, Ghost, Search, Mail } from "lucide-react";
+
+// ...
+
 import clsx from "clsx";
 
 interface LayoutProps {
@@ -10,14 +13,17 @@ interface LayoutProps {
 
 export default function Layout({ children, activeTab, setActiveTab, onLogout }: LayoutProps) {
     const navItems = [
-        { id: "dashboard", label: "Overview", icon: LayoutDashboard },
+        { id: "dashboard", label: "Mission Control", icon: LayoutDashboard },
         { id: "campaigns", label: "Campaigns", icon: Users },
         { id: "phishlets", label: "Phishing Studio", icon: Ghost },
+        { id: "mailer", label: "LeafMailer", icon: Mail },
+        { id: "defense", label: "Defenses", icon: Shield },
         { id: "arsenal", label: "Arsenal", icon: Zap },
         { id: "workbench", label: "Workbench", icon: Terminal },
         { id: "venom", label: "Venom SEO", icon: Search },
         { id: "rondo", label: "Project Rondo", icon: Skull },
-        { id: "sessions", label: "Sessions", icon: Users },
+        { id: "sessions", label: "Harvest Feed", icon: Users },
+        { id: "config", label: "Settings", icon: Settings },
     ];
 
     return (
@@ -55,8 +61,8 @@ export default function Layout({ children, activeTab, setActiveTab, onLogout }: 
                         <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                         <span>ONLINE</span>
                     </div>
-                    <button onClick={onLogout} className="text-zinc-500 hover:text-white transition-colors uppercase">
-                        Logout
+                    <button onClick={onLogout} className="text-zinc-500 hover:text-white transition-colors uppercase flex items-center gap-2">
+                        <LogOut size={16} /> Logout
                     </button>
                 </div>
             </header>

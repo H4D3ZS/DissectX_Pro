@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MessageSquare, Mic, Send, Play } from "lucide-react";
-import { api } from "../api";
+import { ArsenalService } from "../services/ArsenalService";
 import clsx from "clsx";
 
 export default function Arsenal() {
@@ -20,12 +20,10 @@ export default function Arsenal() {
         setLoading(true);
         try {
             const numbers = smishNumbers.split("\n").filter(n => n.trim().length > 0);
-            await api.post("/action/smish", {
-                numbers,
-                message: smishMessage,
-                config: { provider: smishProvider }
-            });
+            await ArsenalService.sendSmish(numbers, smishMessage, smishProvider);
             alert(`Broadcast Sent to ${numbers.length} targets.`);
+            setSmishNumbers("");
+            setSmishMessage("");
         } catch (err) {
             console.error(err);
             alert("Broadcast Failed");
@@ -37,11 +35,9 @@ export default function Arsenal() {
     const handleVoice = async () => {
         setLoading(true);
         try {
-            await api.post("/action/voice", {
-                text: voiceText,
-                voice_id: voiceId
-            });
+            await ArsenalService.initiateVoice(voiceText, voiceId);
             alert("Voice Call Initiated");
+            setVoiceText("");
         } catch (err) {
             console.error(err);
             alert("Voice Action Failed");
